@@ -16,3 +16,21 @@ test("booking totals are calculated from server-controlled price inputs", () => 
     totalAmount: 580,
   });
 });
+
+test("booking totals handle zero deposit and fractional fee rounding", () => {
+  assert.deepEqual(calculateBookingAmounts(99.99, 0, 1, 0.075), {
+    rentalAmount: 99.99,
+    securityDeposit: 0,
+    platformFee: 7.5,
+    totalAmount: 107.49,
+  });
+});
+
+test("booking totals handle undefined deposit safely", () => {
+  assert.deepEqual(calculateBookingAmounts(200, undefined, 2, 0.1), {
+    rentalAmount: 400,
+    securityDeposit: 0,
+    platformFee: 40,
+    totalAmount: 440,
+  });
+});
