@@ -1,10 +1,12 @@
 import Booking from "../models/Booking.js";
 import Dispute from "../models/Dispute.js";
+import Notification from "../models/Notification.js";
 import Product from "../models/Product.js";
 import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
+import { escapeRegex } from "../utils/regex.js";
 
 export const dashboard = asyncHandler(async (req, res) => {
   const [users, products, bookings, openDisputes, pendingProducts] = await Promise.all([
@@ -23,7 +25,7 @@ export const listUsers = asyncHandler(async (req, res) => {
   if (["renter", "owner", "admin"].includes(req.query.role)) filter.role = req.query.role;
   if (["true", "false"].includes(req.query.isActive)) filter.isActive = req.query.isActive === "true";
   if (typeof req.query.search === "string" && req.query.search.trim()) {
-    const escaped = req.query.search.trim().slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escaped = escapeRegex(req.query.search.trim().slice(0, 80));
     filter.$or = [{ name: new RegExp(escaped, "i") }, { email: new RegExp(escaped, "i") }];
   }
   const [items, total] = await Promise.all([
@@ -34,6 +36,9 @@ export const listUsers = asyncHandler(async (req, res) => {
 });
 
 export const setUserStatus = asyncHandler(async (req, res) => {
+  if (req.params.id === req.user.id && req.body.isActive === false) {
+    throw new ApiError(400, "Admins cannot deactivate their own account from the admin panel.");
+  }
   const user = await User.findByIdAndUpdate(
     req.params.id,
     { isActive: req.body.isActive },
