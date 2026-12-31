@@ -67,3 +67,9 @@ export const listMyProducts = asyncHandler(async (req, res) => {
   ]);
   res.json({ success: true, data: { items, pagination: paginationMeta(page, limit, total) } });
 });
+
+export const getMyProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findOne({ _id: req.params.id, owner: req.user.id }).select("-bookingRevision");
+  if (!product) throw new ApiError(404, "Listing not found.");
+  res.json({ success: true, data: { product } });
+});

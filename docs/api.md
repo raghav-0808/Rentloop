@@ -17,6 +17,7 @@ Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with cr
 | POST | `/products` | Signed in; listing starts pending admin approval |
 | PATCH/DELETE | `/products/:id` | Listing owner |
 | GET | `/products/my-listings` | Signed in |
+| GET | `/products/my-listings/:id` | Listing owner |
 | POST | `/bookings` | Signed in |
 | GET | `/bookings/my-rentals`, `/bookings/my-requests`, `/bookings/:id` | Participant |
 | PATCH | `/bookings/:id/status` | Booking participant |

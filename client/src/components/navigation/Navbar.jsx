@@ -28,6 +28,7 @@ export default function Navbar() {
         </button>
         <nav className={`nav-links ${open ? "nav-open" : ""}`} aria-label="Main navigation">
           <NavLink to="/explore" onClick={() => setOpen(false)}>Explore</NavLink>
+          {user && <NavLink to="/my-listings" onClick={() => setOpen(false)}>My listings</NavLink>}
           <a href="/#how-it-works" onClick={() => setOpen(false)}>How it works</a>
           <a href="/#community" onClick={() => setOpen(false)}>The loop</a>
           <div className="nav-account">
@@ -39,8 +40,8 @@ export default function Navbar() {
             ) : (
               <Link className="nav-login" to="/login" onClick={() => setOpen(false)}>Log in</Link>
             )}
-            <Link className="button button-small button-dark" to={user ? "/explore" : "/register"} onClick={() => setOpen(false)}>
-              {user ? "Browse gear" : "Join RentLoop"} <ArrowUpRight size={15} />
+            <Link className="button button-small button-dark" to={user ? "/listings/new" : "/register"} onClick={() => setOpen(false)}>
+              {user ? "List an item" : "Join RentLoop"} <ArrowUpRight size={15} />
             </Link>
           </div>
         </nav>
