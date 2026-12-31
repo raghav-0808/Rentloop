@@ -7,6 +7,28 @@ import { parseUtcDate, rentalDays } from "../utils/date.js";
 
 const blockingStatuses = ["confirmed", "active"];
 
+const BOOKING_TRANSITIONS = Object.freeze({
+  pending: { owner: ["confirmed", "rejected"], renter: ["cancelled"] },
+  confirmed: { owner: ["active"], renter: ["cancelled"] },
+  active: { owner: ["completed"], renter: [] },
+});
+
+export function isBookingParticipant(booking, userId) {
+  return [booking.owner, booking.renter]
+    .some((participantId) => String(participantId?._id ?? participantId) === String(userId));
+}
+
+export function getAllowedBookingTransitions(booking, userId) {
+  const isOwner = String(booking.owner?._id ?? booking.owner) === String(userId);
+  const isRenter = String(booking.renter?._id ?? booking.renter) === String(userId);
+  const rules = BOOKING_TRANSITIONS[booking.bookingStatus];
+  if (!rules) return [];
+  return [
+    ...(isOwner ? rules.owner : []),
+    ...(isRenter ? rules.renter : []),
+  ];
+}
+
 function money(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
@@ -99,17 +121,7 @@ export async function updateBookingStatus({ bookingId, user, status }) {
       const booking = await Booking.findById(bookingId).session(session);
       if (!booking) throw new ApiError(404, "Booking not found.");
 
-      const isOwner = String(booking.owner) === String(user.id);
-      const isRenter = String(booking.renter) === String(user.id);
-      const transitions = {
-        pending: { owner: ["confirmed", "rejected"], renter: ["cancelled"] },
-        confirmed: { owner: ["active"], renter: ["cancelled"] },
-        active: { owner: ["completed"], renter: [] },
-      };
-      const allowed = [
-        ...(isOwner ? transitions[booking.bookingStatus]?.owner || [] : []),
-        ...(isRenter ? transitions[booking.bookingStatus]?.renter || [] : []),
-      ];
+      const allowed = getAllowedBookingTransitions(booking, user.id);
       if (!allowed.includes(status)) throw new ApiError(403, "This booking status change is not allowed.");
 
       if (status === "confirmed") {
