@@ -24,8 +24,11 @@ export const listFavourites = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const filter = { user: req.user.id };
   const [items, total] = await Promise.all([
-    Favourite.find(filter).populate({ path: "product", match: { status: "approved" }, select: "title images city dailyPrice" })
-      .sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Favourite.find(filter)
+      .populate({ path: "product", match: { status: "approved", isAvailable: true }, select: "title images city dailyPrice" })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
     Favourite.countDocuments(filter),
   ]);
   res.json({
