@@ -39,9 +39,15 @@ export const productUpdateRules = [
 
 export const productQueryRules = [
   query("minPrice").optional().isFloat({ min: 0 }),
-  query("maxPrice").optional().isFloat({ min: 0 }),
-  query("city").optional().isString().isLength({ max: 100 }),
-  query("category").optional().isString().isLength({ max: 80 }),
+  query("maxPrice").optional().isFloat({ min: 0 }).custom((value, { req }) => {
+    if (req.query.minPrice !== undefined && Number(value) < Number(req.query.minPrice)) {
+      throw new Error("maxPrice must be greater than or equal to minPrice.");
+    }
+    return true;
+  }),
+  query("city").optional().isString().trim().isLength({ max: 100 }),
+  query("category").optional().isString().trim().isLength({ max: 80 }),
+  query("search").optional().isString().trim().isLength({ max: 100 }),
   query("condition").optional().isIn(["new", "like_new", "good", "fair"]),
   query("sort").optional().isIn(["newest", "price_asc", "price_desc", "popular"]),
 ];
