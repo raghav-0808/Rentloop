@@ -17,7 +17,7 @@ export function attachSockets(httpServer) {
         .find((part) => part.startsWith("rentloop_token="))
         ?.slice("rentloop_token=".length);
       if (!token) return next(new Error("Authentication required."));
-      payload = jwt.verify(decodeURIComponent(token), env.jwtSecret);
+      payload = jwt.verify(decodeURIComponent(token), env.jwtSecret, { algorithms: ["HS256"] });
     } catch {
       return next(new Error("Invalid authentication."));
     }
