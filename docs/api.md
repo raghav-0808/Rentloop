@@ -13,7 +13,7 @@ Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with cr
 | POST | `/auth/logout` | Public |
 | GET | `/auth/me` | Signed in |
 | PATCH | `/auth/profile`, `/auth/password`, `/auth/account-status` | Signed in |
-| GET | `/products`, `/products/:id` | Public; only approved listings |
+| GET | `/products`, `/products/:id` | Public; only approved and available listings |
 | POST | `/products` | Signed in; listing starts pending admin approval |
 | PATCH/DELETE | `/products/:id` | Listing owner |
 | GET | `/products/my-listings` | Signed in |
@@ -38,6 +38,9 @@ Pagination is available with `?page=1&limit=20`; the maximum limit is 100. Produ
 
 Send `POST /bookings` with `{ "product": "<id>", "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD" }`. Dates represent UTC calendar days; the end date is exclusive. The server derives days, daily-price rental amount, security deposit, and platform fee. The fee rate is configured by `PLATFORM_FEE_RATE` (default 10%). Booking create and confirmation use MongoDB transactions and a product write to serialize competing reservations; use a replica set.
 
+Booking status transitions are `pending` to `confirmed` or `rejected` by the owner, and `pending` to `cancelled` by the renter; `confirmed` can become `active` by the owner on or after the start date or `cancelled` by the renter; `active` can become `completed` by the owner. Only confirmed and active bookings block overlapping date ranges.
+
 ## Account and demo notes
 
 Registration never accepts a role. New listings require admin approval. Admin access must be granted out of band in the database. The seed demo password is `RentLoopDemo!2026`; do not use it outside local development.
+The demo seed command refuses to run when `NODE_ENV=production`.
