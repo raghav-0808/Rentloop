@@ -1,6 +1,5 @@
 import { Router } from "express";
 import adminRoutes from "./adminRoutes.js";
-import authRoutes from "./authRoutes.js";
 import bookingRoutes from "./bookingRoutes.js";
 import disputeRoutes from "./disputeRoutes.js";
 import favouriteRoutes from "./favouriteRoutes.js";
@@ -10,7 +9,6 @@ import reviewRoutes from "./reviewRoutes.js";
 import uploadRoutes from "./uploadRoutes.js";
 
 const router = Router();
-router.use("/auth", authRoutes);
 router.use("/products", productRoutes);
 router.use("/bookings", bookingRoutes);
 router.use("/reviews", reviewRoutes);
