@@ -1,0 +1,24 @@
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import AppLayout from "./layouts/AppLayout.jsx";
+import AuthPage from "./pages/AuthPage.jsx";
+import ExplorePage from "./pages/ExplorePage.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
+import ProductPage from "./pages/ProductPage.jsx";
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="explore" element={<ExplorePage />} />
+          <Route path="products/:productId" element={<ProductPage />} />
+          <Route path="login" element={<AuthPage mode="login" />} />
+          <Route path="register" element={<AuthPage mode="register" />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
