@@ -26,7 +26,10 @@ export async function authenticateUser(email, password) {
 }
 
 export function createAuthToken(user) {
-  return jwt.sign({ sub: user.id }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
+  return jwt.sign({ sub: user.id }, env.jwtSecret, {
+    algorithm: "HS256",
+    expiresIn: env.jwtExpiresIn,
+  });
 }
 
 export const publicUserProjection = publicUserFields;

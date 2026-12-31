@@ -10,7 +10,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
 
   let payload;
   try {
-    payload = jwt.verify(token, env.jwtSecret);
+    payload = jwt.verify(token, env.jwtSecret, { algorithms: ["HS256"] });
   } catch {
     throw new ApiError(401, "Your session is invalid or expired.");
   }
