@@ -23,7 +23,7 @@ export const listProducts = asyncHandler(async (req, res) => {
 });
 
 export const getProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findOne({ _id: req.params.id, status: "approved" })
+  const product = await Product.findOne({ _id: req.params.id, status: "approved", isAvailable: true })
     .select("-bookingRevision").populate("owner", "name avatar city");
   if (!product) throw new ApiError(404, "Product not found.");
   res.json({ success: true, data: { product } });

@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -14,9 +15,10 @@ const cookieOptions = {
 };
 
 function setTokenCookie(res, token) {
+  const { exp } = jwt.decode(token);
   res.cookie("rentloop_token", token, {
     ...cookieOptions,
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: Math.max(0, exp * 1000 - Date.now()),
   });
 }
 

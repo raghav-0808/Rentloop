@@ -10,7 +10,12 @@ export function notFoundHandler(req, res) {
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
 
-  const statusCode = error.statusCode || (error.code === 11000 ? 409 : error.name === "ValidationError" || error.name === "CastError" ? 400 : 500);
+  const statusCode = error.statusCode || (
+    error.name === "MulterError"
+      ? error.code === "LIMIT_FILE_SIZE" ? 413 : 400
+      : error.code === 11000 ? 409
+        : error.name === "ValidationError" || error.name === "CastError" ? 400 : 500
+  );
   const message =
     error.code === 11000
       ? "A record with that value already exists."
