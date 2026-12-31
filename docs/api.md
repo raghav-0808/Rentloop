@@ -32,7 +32,7 @@ Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with cr
 | GET | `/admin/dashboard`, `/admin/users`, `/admin/products`, `/admin/bookings`, `/admin/disputes` | Admin |
 | PATCH | `/admin/users/:id/status`, `/admin/products/:id/status` | Admin |
 
-Pagination is available with `?page=1&limit=20`; the maximum limit is 100. Product listing filters include `city`, `category`, `condition`, `minPrice`, `maxPrice`, and `search`.
+Pagination is available with `?page=1&limit=20`; the maximum limit is 100. Product listing filters include `city`, `category`, `condition`, `minPrice`, `maxPrice`, and `search`. Product sorting accepts `sort=newest`, `sort=price_asc`, `sort=price_desc`, or `sort=popular` (ordered by review count, then recency).
 
 ## Booking rules
 

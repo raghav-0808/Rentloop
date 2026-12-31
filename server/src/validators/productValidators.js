@@ -43,4 +43,5 @@ export const productQueryRules = [
   query("city").optional().isString().isLength({ max: 100 }),
   query("category").optional().isString().isLength({ max: 80 }),
   query("condition").optional().isIn(["new", "like_new", "good", "fair"]),
+  query("sort").optional().isIn(["newest", "price_asc", "price_desc", "popular"]),
 ];

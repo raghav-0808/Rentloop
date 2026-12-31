@@ -41,7 +41,16 @@ export default function ListingFormPage() {
   const [form, setForm] = useState(emptyListing);
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [files, setFiles] = useState([]);
+  const [previews, setPreviews] = useState([]);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const urls = files.map((file) => URL.createObjectURL(file));
+    setPreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [files]);
 
   useEffect(() => {
     if (!editing) return undefined;
@@ -94,10 +103,34 @@ export default function ListingFormPage() {
     }));
   }
 
+  function chooseFiles(event) {
+    const selected = Array.from(event.target.files || []);
+    event.target.value = "";
+    const allowed = selected.filter((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type) && file.size <= 5 * 1024 * 1024);
+    if (allowed.length !== selected.length) setError("Choose JPEG, PNG, or WebP images up to 5 MB each.");
+    else setError("");
+    setFiles((current) => [...current, ...allowed].slice(0, Math.max(0, 8 - form.images.filter((image) => image.trim()).length)));
+  }
+
   async function submit(event) {
     event.preventDefault();
     setError("");
     setSaving(true);
+    let uploadedImages = [];
+    if (files.length) {
+      const body = new FormData();
+      files.forEach((file) => body.append("images", file));
+      setUploading(true);
+      try {
+        const { data } = await api.post("/uploads/images", body, { headers: { "Content-Type": "multipart/form-data" } });
+        uploadedImages = data.data.images.map((image) => image.url);
+      } catch (requestError) {
+        setError(getApiError(requestError));
+        setSaving(false);
+        setUploading(false);
+        return;
+      }
+    }
     const payload = {
       title: form.title.trim(),
       description: form.description.trim(),
@@ -109,7 +142,7 @@ export default function ListingFormPage() {
       dailyPrice: Number(form.dailyPrice),
       weeklyPrice: form.weeklyPrice === "" ? null : Number(form.weeklyPrice),
       securityDeposit: Number(form.securityDeposit || 0),
-      images: form.images.map((image) => image.trim()).filter(Boolean),
+      images: [...form.images.map((image) => image.trim()).filter(Boolean), ...uploadedImages].slice(0, 8),
       specifications: parseSpecifications(form.specifications),
     };
 
@@ -121,6 +154,7 @@ export default function ListingFormPage() {
       setError(getApiError(requestError));
     } finally {
       setSaving(false);
+      setUploading(false);
     }
   }
 
@@ -172,6 +206,7 @@ export default function ListingFormPage() {
           <div className="listing-fields">
             <div className="field-wide">
               <div className="field-heading"><span>Image links</span><span className="field-optional">Secure image URLs · up to 8</span></div>
+              <p className="rl-upload-note">You can add image links or upload files. File uploads require Cloudinary to be configured on the server; HTTPS image links work independently.</p>
               <div className="image-url-list">
                 {form.images.map((image, index) => (
                   <div className="image-url-row" key={index}>
@@ -181,6 +216,9 @@ export default function ListingFormPage() {
                 ))}
                 {form.images.length < 8 && <button className="add-image-button" type="button" onClick={addImage}><Plus size={14} /> Add another image</button>}
               </div>
+              <label className="rl-upload-picker">Choose images<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={files.length + form.images.filter((image) => image.trim()).length >= 8} onChange={chooseFiles} /><small>JPEG, PNG, WebP · 5 MB max each · 8 images total</small></label>
+              {form.images.filter((image) => image.trim()).length > 0 && <div className="rl-upload-previews">{form.images.filter((image) => image.trim()).map((image, index) => <div className="rl-upload-preview rl-url-preview" key={`${image}-${index}`}><img src={image} alt={`Listing image preview ${index + 1}`} onError={(event) => { event.currentTarget.hidden = true; }} /><span>{index + 1}</span></div>)}</div>}
+              {previews.length > 0 && <div className="rl-upload-previews">{previews.map((preview, index) => <div className="rl-upload-preview" key={preview}><img src={preview} alt={`Selected listing image ${index + 1}`} /><button type="button" className="icon-button" aria-label={`Remove selected image ${index + 1}`} onClick={() => setFiles((current) => current.filter((_file, fileIndex) => fileIndex !== index))}><Trash2 size={14} /></button></div>)}</div>}
             </div>
             <label className="field-wide">Specifications <span className="field-optional">(one key = value per line)</span><textarea name="specifications" rows={4} placeholder={"Battery = 2 included\nAccessories = Carry case"} value={form.specifications} onChange={update} /></label>
           </div>
@@ -189,7 +227,7 @@ export default function ListingFormPage() {
         {error && <div className="notice-card" role="alert">{error}</div>}
         <div className="listing-submit-row">
           <p><Check size={15} /> New and edited listings go to the RentLoop team for a quick review.</p>
-          <button className="button button-dark" type="submit" disabled={saving}>{saving ? "Saving listing…" : editing ? "Save changes" : "Submit for review"} <ArrowUpRight size={16} /></button>
+          <button className="button button-dark" type="submit" disabled={saving}>{uploading ? "Uploading images…" : saving ? "Saving listing…" : editing ? "Save changes" : "Submit for review"} <ArrowUpRight size={16} /></button>
         </div>
       </form>
     </div>

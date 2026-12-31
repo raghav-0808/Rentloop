@@ -1,21 +1,55 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowDownRight,
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  Armchair,
+  Bike,
+  Camera,
   Check,
-  CircleDashed,
+  CircleDollarSign,
   Compass,
-  HeartHandshake,
+  Leaf,
+  MapPin,
   PackageCheck,
   Search,
   ShieldCheck,
   Sparkles,
+  Wrench,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import ProductCard from "../components/products/ProductCard.jsx";
+import { EmptyView, ErrorView } from "../components/common/StateViews.jsx";
 import { categories, categoryImages } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
+import { useAuth } from "../context/AuthContext.jsx";
+
+const visualItems = [
+  { name: "Make room for the moment", category: "CAMERAS & CREATIVE", image: categoryImages.camera, className: "hero-image-main" },
+  { name: "Take the long way home", category: "BIKES & OUTDOORS", image: categoryImages.bike, className: "hero-image-side" },
+  { name: "Work from anywhere", category: "TECH & EVERYDAY", image: categoryImages.laptop, className: "hero-image-small" },
+];
+
+const renterSteps = [
+  { number: "01", title: "Find your thing", copy: "Search your city for the gear you need, without the commitment of buying." },
+  { number: "02", title: "Choose your dates", copy: "See the daily price, deposit, and a clear estimate before requesting." },
+  { number: "03", title: "Meet your neighbour", copy: "The owner reviews your request and arranges a hand-off." },
+  { number: "04", title: "Bring it back", copy: "Return it on time and keep the good things in circulation." },
+];
+
+const ownerSteps = [
+  { number: "01", title: "Share what you own", copy: "Add the details, condition, photos, and a fair daily price." },
+  { number: "02", title: "Review a request", copy: "See the requested dates and choose whether to confirm." },
+  { number: "03", title: "Hand it over", copy: "Meet your renter and mark the booking active when it begins." },
+  { number: "04", title: "Earn, then repeat", copy: "Complete the rental and make room for the next neighbour." },
+];
+
+const benefits = [
+  { icon: CircleDollarSign, title: "Keep more in your pocket", copy: "Rent what you need for the days you need it, instead of buying once and storing forever." },
+  { icon: Sparkles, title: "Let idle things earn", copy: "Give well-loved gear a second life and turn unused belongings into rental opportunities." },
+  { icon: Leaf, title: "Choose a lighter footprint", copy: "Make better use of the things already made, one local rental at a time." },
+  { icon: MapPin, title: "Find it close to home", copy: "Discover useful things shared by people in your own city and neighbourhood." },
+];
 
 export default function HomePage() {
   const [products, setProducts] = useState([]);
@@ -23,11 +57,26 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [city, setCity] = useState("");
+  const [category, setCategory] = useState("");
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  async function loadProducts() {
+    setLoading(true);
+    setError("");
+    try {
+      const { data } = await api.get("/products", { params: { limit: 4, sort: "popular" } });
+      setProducts(data.data.items);
+    } catch (requestError) {
+      setError(getApiError(requestError));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
-    api.get("/products", { params: { limit: 4 } })
+    api.get("/products", { params: { limit: 4, sort: "popular" } })
       .then(({ data }) => {
         if (active) setProducts(data.data.items);
       })
@@ -47,181 +96,124 @@ export default function HomePage() {
     const params = new URLSearchParams();
     if (search.trim()) params.set("search", search.trim());
     if (city.trim()) params.set("city", city.trim());
+    if (category) params.set("category", category);
     navigate(`/explore${params.size ? `?${params}` : ""}`);
   }
 
   return (
     <>
-      <section className="hero-section">
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <div className="hero-kicker"><span className="live-dot" /> THE GOOD STUFF, SHARED</div>
-            <h1>Get more<br />out of <span className="text-highlight">less.</span></h1>
-            <p className="hero-description">
-              The camera for your next trip. The drill for your next shelf.
-              Find what you need from people just around the corner.
-            </p>
-            <form className="hero-search" onSubmit={handleSearch}>
-              <label className="search-field">
-                <Search size={19} />
-                <input
-                  aria-label="What are you looking for?"
-                  placeholder="What are you looking for?"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </label>
-              <span className="search-divider" />
-              <label className="search-field search-location">
-                <Compass size={18} />
-                <input
-                  aria-label="City or neighbourhood"
-                  placeholder="City or neighbourhood"
-                  value={city}
-                  onChange={(event) => setCity(event.target.value)}
-                />
-              </label>
-              <button className="search-submit" type="submit" aria-label="Search listings"><ArrowRight size={20} /></button>
-            </form>
-            <div className="hero-proof">
-              <div className="avatar-stack" aria-hidden="true">
-                <span>AK</span><span>RV</span><span>MS</span><span>+</span>
-              </div>
-              <p><strong>Good gear. Good neighbours.</strong><br />A better way to get what you need.</p>
+      <section className="rl-hero">
+        <div className="rl-container rl-hero-grid">
+          <div className="rl-hero-copy">
+            <span className="rl-eyebrow"><span className="rl-live-dot" /> THE NEIGHBOURHOOD RENTAL MARKETPLACE</span>
+            <h1>Why buy when<br />you can <em>rent?</em></h1>
+            <p>Access the things you need. Earn from the things you own. Good gear, shared close to home.</p>
+            <div className="rl-hero-actions">
+              <Link className="rl-button rl-button-primary" to="/explore">Explore rentals <ArrowRight size={17} /></Link>
+              <Link className="rl-button rl-button-ghost" to={user ? "/listings/new" : "/register"}>List your item <ArrowUpRight size={16} /></Link>
             </div>
+            <div className="rl-hero-note"><ShieldCheck size={15} /><span>Thoughtful rentals, clearer terms, more room to live.</span></div>
           </div>
-
-          <div className="hero-art" aria-label="A camera available to rent">
-            <div className="hero-art-top">
-              <span className="art-index">01 / 04</span>
-              <span className="art-status"><i /> A LITTLE RENTAL INSPIRATION</span>
+          <div className="rl-hero-visual" aria-label="Rentable cameras, bikes, and laptops">
+            <div className="rl-visual-index">RENTLOOP / EVERYDAY, SHARED</div>
+            <div className="rl-visual-frame">
+              {visualItems.map((item) => (
+                <div className={`rl-visual-tile ${item.className}`} key={item.category}>
+                  <img src={item.image} alt={item.name} fetchPriority={item.className === "hero-image-main" ? "high" : "auto"} />
+                  <span>{item.category}</span>
+                  {item.className === "hero-image-main" && <strong>{item.name}</strong>}
+                </div>
+              ))}
+              <span className="rl-visual-stamp"><PackageCheck size={17} /> SHARE<br />THE GOOD<br />STUFF</span>
             </div>
-            <div className="hero-photo">
-              <img src={categoryImages.camera} alt="Camera ready for a weekend trip" />
-              <div className="photo-grain" />
-              <div className="hero-stamp"><span>PASS<br />IT ON</span><ArrowDownRight size={23} /></div>
-              <div className="hero-photo-caption">
-                <span className="eyebrow">YOUR NEXT LITTLE ADVENTURE</span>
-                <strong>Starts with<br />borrowing.</strong>
-              </div>
-            </div>
-            <div className="hero-art-bottom">
-              <span>LESS BUYING. MORE DOING.</span>
-              <span>EST. FOR EVERYDAY EXPLORERS <ArrowUpRight size={13} /></span>
-            </div>
-            <div className="hero-orbit" />
+            <div className="rl-visual-caption"><span>01 — 03</span><span>LESS OWNED. MORE EXPERIENCED.</span></div>
           </div>
-          <div className="hero-side-note">RENT IT <span>↗</span> RETURN IT <span>↗</span> REPEAT</div>
         </div>
-        <div className="hero-bottomline">
-          <span>COMMUNITY-FIRST RENTALS</span>
-          <span>GOOD THINGS GO AROUND <ArrowDownRight size={14} /></span>
-        </div>
+        <div className="rl-container rl-hero-bottom"><span>GOOD THINGS GO AROUND</span><a href="#rl-search">FIND YOUR NEXT THING <ArrowDown size={14} /></a></div>
       </section>
 
-      <section className="category-section section-pad">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">A LITTLE BIT OF EVERYTHING</span>
-            <h2>Find your kind<br className="mobile-break" /> of <span className="font-serif">thing.</span></h2>
-          </div>
-          <Link to="/explore" className="text-link">All categories <ArrowUpRight size={16} /></Link>
+      <section className="rl-search-section" id="rl-search">
+        <form className="rl-container rl-search-panel" onSubmit={handleSearch}>
+          <label className="rl-search-field">
+            <Search size={18} />
+            <span><small>WHAT ARE YOU LOOKING FOR?</small><input aria-label="What are you looking for?" placeholder="Camera, bike, camping gear…" value={search} onChange={(event) => setSearch(event.target.value)} /></span>
+          </label>
+          <label className="rl-search-field">
+            <MapPin size={18} />
+            <span><small>YOUR LOCATION</small><input aria-label="City or location" placeholder="City or neighbourhood" value={city} onChange={(event) => setCity(event.target.value)} /></span>
+          </label>
+          <label className="rl-search-field rl-search-category">
+            <Compass size={18} />
+            <span><small>CATEGORY</small><select aria-label="Choose a category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">Everything</option>{categories.map((item) => <option key={item.value} value={item.value}>{item.name}</option>)}</select></span>
+          </label>
+          <button className="rl-button rl-button-primary" type="submit">Search rentals <ArrowRight size={16} /></button>
+        </form>
+      </section>
+
+      <section className="rl-section rl-container" id="categories">
+        <div className="rl-section-heading">
+          <div><span className="rl-eyebrow">A GOOD PLACE TO START</span><h2>What are you <em>into?</em></h2></div>
+          <Link className="rl-text-link" to="/explore">All categories <ArrowUpRight size={15} /></Link>
         </div>
-        <div className="category-list">
+        <div className="rl-category-grid">
           {categories.map(({ name, value, Icon }, index) => (
-            <Link
-              className={`category-tile category-tile-${index % 4}`}
-              key={name}
-              to={`/explore?category=${encodeURIComponent(value)}`}
-            >
-              <span className="category-icon"><Icon size={21} strokeWidth={1.6} /></span>
-              <span>{name}</span>
-              <ArrowUpRight className="category-arrow" size={15} />
+            <Link className="rl-category-card" to={`/explore?category=${encodeURIComponent(value)}`} key={value}>
+              <span className="rl-category-number">0{index + 1}</span>
+              <span className="rl-category-icon"><Icon size={22} strokeWidth={1.7} /></span>
+              <span className="rl-category-name">{name}</span>
+              <ArrowUpRight className="rl-category-arrow" size={16} />
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="featured-section section-pad">
-        <div className="featured-heading">
-          <div>
-            <span className="eyebrow">GOOD THINGS, CLOSE BY</span>
-            <h2>In the <span className="font-serif">neighbourhood.</span></h2>
+      <section className="rl-featured-section">
+        <div className="rl-container">
+          <div className="rl-section-heading">
+            <div><span className="rl-eyebrow">GOOD THINGS, CLOSE BY</span><h2>In the <em>loop.</em></h2></div>
+            <Link className="rl-button rl-button-ghost" to="/explore">Explore all rentals <ArrowUpRight size={16} /></Link>
           </div>
-          <Link to="/explore" className="button button-outline">Explore all gear <ArrowUpRight size={16} /></Link>
-        </div>
-        {error ? (
-          <div className="notice-card"><CircleDashed size={20} /><span>{error}</span></div>
-        ) : loading ? (
-          <div className="product-grid">
-            {[1, 2, 3, 4].map((item) => <div className="product-skeleton" key={item} />)}
-          </div>
-        ) : products.length ? (
-          <div className="product-grid">
-            {products.map((product, index) => <ProductCard product={product} index={index} key={product._id} />)}
-          </div>
-        ) : (
-          <div className="empty-market">
-            <div className="empty-market-icon"><PackageCheck size={24} /></div>
-            <div>
-              <h3>The neighbourhood is just getting started.</h3>
-              <p>Try another search, or be the first to share something useful.</p>
-            </div>
-            <Link to="/register" className="button button-dark">List your first item <ArrowUpRight size={16} /></Link>
-          </div>
-        )}
-      </section>
-
-      <section className="how-section section-pad" id="how-it-works">
-        <div className="how-intro">
-          <span className="eyebrow">THE LOOP IS PRETTY SIMPLE</span>
-          <h2>Use it.<br />Love it.<br /><span className="font-serif">Pass it on.</span></h2>
-          <p>Because the best things in life aren’t always the things you own.</p>
-          <Link to="/explore" className="button button-lime">Find your next thing <ArrowUpRight size={16} /></Link>
-        </div>
-        <div className="how-steps">
-          <article className="how-step">
-            <span className="step-number">01</span>
-            <div className="step-icon"><Search size={20} /></div>
-            <div><h3>Find your thing</h3><p>Browse useful, loved gear from people nearby. No endless scrolling required.</p></div>
-            <Check size={17} className="step-check" />
-          </article>
-          <article className="how-step">
-            <span className="step-number">02</span>
-            <div className="step-icon"><HeartHandshake size={20} /></div>
-            <div><h3>Make it yours (for a bit)</h3><p>Pick your dates, send a request, and coordinate a handoff with your neighbour.</p></div>
-            <Check size={17} className="step-check" />
-          </article>
-          <article className="how-step">
-            <span className="step-number">03</span>
-            <div className="step-icon"><Sparkles size={20} /></div>
-            <div><h3>Bring it back. Keep it going.</h3><p>Return it ready for the next adventure. That’s the whole loop.</p></div>
-            <Check size={17} className="step-check" />
-          </article>
+          {error ? <ErrorView message={error} onRetry={loadProducts} /> : loading ? (
+            <div className="rl-product-grid">{[1, 2, 3, 4].map((item) => <div className="rl-product-skeleton" key={item} />)}</div>
+          ) : products.length ? (
+            <div className="rl-product-grid">{products.map((product, index) => <ProductCard key={product._id} product={product} index={index} />)}</div>
+          ) : (
+            <EmptyView title="The neighbourhood is just getting started." message="Be the first to share something useful." action={<Link className="rl-button rl-button-primary" to={user ? "/listings/new" : "/register"}>List your first item <ArrowRight size={16} /></Link>} />
+          )}
         </div>
       </section>
 
-      <section className="community-section section-pad" id="community">
-        <div className="community-card">
-          <div className="community-copy">
-            <span className="eyebrow">MAKE SPACE FOR MORE</span>
-            <h2>That thing in<br />your cupboard?<br /><span className="font-serif">It has plans.</span></h2>
-            <p>Turn the stuff you barely use into someone else’s best day. You set the price, the dates, and the pace.</p>
-            <Link to="/register" className="button button-dark">Become a loop-maker <ArrowUpRight size={16} /></Link>
+      <section className="rl-section rl-how-section" id="how-it-works">
+        <div className="rl-container">
+          <div className="rl-section-heading">
+            <div><span className="rl-eyebrow">SIMPLE BY DESIGN</span><h2>Two sides. One <em>loop.</em></h2></div>
+            <p className="rl-section-intro">A better way to get what you need — and make more of what you already have.</p>
           </div>
-          <div className="community-art">
-            <div className="community-art-image"><img src={categoryImages.bike} alt="A bicycle ready to be shared" /></div>
-            <div className="community-note"><ShieldCheck size={17} /><span>Good neighbours<br /><strong>make good loops.</strong></span></div>
-            <div className="community-circle">YOUR<br />STUFF.<br /><span>NEW<br />STORIES.</span></div>
-            <div className="community-footnote"><span>KEEP IT MOVING</span><ArrowUpRight size={15} /></div>
+          <div className="rl-how-columns">
+            <article className="rl-how-card">
+              <div className="rl-how-card-heading"><span className="rl-how-icon"><Camera size={19} /></span><div><span className="rl-eyebrow">FOR RENTERS</span><h3>Borrow with a little more ease.</h3></div></div>
+              {renterSteps.map((step) => <div className="rl-step-row" key={step.number}><span>{step.number}</span><div><strong>{step.title}</strong><p>{step.copy}</p></div><Check size={15} /></div>)}
+            </article>
+            <article className="rl-how-card rl-how-card-accent">
+              <div className="rl-how-card-heading"><span className="rl-how-icon"><CircleDollarSign size={20} /></span><div><span className="rl-eyebrow">FOR OWNERS</span><h3>Let good gear do more.</h3></div></div>
+              {ownerSteps.map((step) => <div className="rl-step-row" key={step.number}><span>{step.number}</span><div><strong>{step.title}</strong><p>{step.copy}</p></div><Check size={15} /></div>)}
+            </article>
           </div>
         </div>
       </section>
 
-      <section className="trust-strip">
-        <span><ShieldCheck size={17} /> Thoughtful community</span>
-        <span><PackageCheck size={17} /> Clear rental terms</span>
-        <span><HeartHandshake size={17} /> A little more circular</span>
+      <section className="rl-benefits-section">
+        <div className="rl-container">
+          <div className="rl-section-heading"><div><span className="rl-eyebrow">A SMALLER FOOTPRINT. A BIGGER LIFE.</span><h2>Make room for <em>more.</em></h2></div></div>
+          <div className="rl-benefit-grid">
+            {benefits.map(({ icon: Icon, title, copy }, index) => <article className="rl-benefit" key={title}><span>0{index + 1}</span><Icon size={21} /><h3>{title}</h3><p>{copy}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="rl-final-cta rl-container">
+        <div className="rl-cta-image"><img src={categoryImages.home} alt="A thoughtfully furnished living space" loading="lazy" /><span>THINGS CAN HAVE MORE THAN ONE STORY.</span></div>
+        <div className="rl-cta-copy"><span className="rl-eyebrow">YOUR CUPBOARD HAS POTENTIAL</span><h2>List the thing.<br /><em>Start the loop.</em></h2><p>Share a little of what you own. Someone nearby might need it tomorrow.</p><Link className="rl-button rl-button-primary" to={user ? "/listings/new" : "/register"}>List your first item <ArrowRight size={16} /></Link></div>
       </section>
     </>
   );

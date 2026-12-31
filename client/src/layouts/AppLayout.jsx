@@ -4,9 +4,9 @@ import Navbar from "../components/navigation/Navbar.jsx";
 
 export default function AppLayout() {
   return (
-    <div className="app-shell">
+    <div className="rl-shell">
       <Navbar />
-      <main>
+      <main className="rl-main">
         <Outlet />
       </main>
       <Footer />

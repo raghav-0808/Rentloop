@@ -3,25 +3,23 @@ import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
-    <footer className="site-footer">
-      <div className="footer-main">
-        <div>
-          <Link className="brand footer-brand" to="/">
-            <span className="brand-mark"><Repeat2 size={20} strokeWidth={2.5} /></span>
-            <span>rent<span className="brand-light">loop</span><i>.</i></span>
+    <footer className="rl-footer">
+      <div className="rl-footer-main">
+        <div className="rl-footer-brand">
+          <Link className="brand" to="/">
+            <span className="brand-mark"><Repeat2 size={20} strokeWidth={2.2} /></span>
+            <span className="brand-name">rentloop<span className="brand-dot">.</span></span>
           </Link>
-          <p>Good things are better when they go around.</p>
+          <p>Own less. Experience more.<br />Good things are better when they go around.</p>
+          <span className="rl-social-note">Social accounts coming soon</span>
         </div>
-        <div className="footer-links">
-          <Link to="/explore">Explore gear</Link>
-          <a href="/#how-it-works">How it works</a>
-          <Link to="/register">Start earning <ArrowUpRight size={14} /></Link>
-        </div>
+        <div className="rl-footer-column"><strong>Explore</strong><Link to="/explore">Browse rentals</Link><Link to="/explore?category=Electronics">Electronics</Link><Link to="/explore?category=Bicycles">Bikes</Link></div>
+        <div className="rl-footer-column"><strong>RentLoop</strong><Link to="/about">About us</Link><Link to="/how-it-works">How it works</Link><Link to="/contact">Contact</Link><Link to="/faq">FAQs</Link></div>
+        <div className="rl-footer-column"><strong>Legal</strong><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/register">List an item <ArrowUpRight size={13} /></Link></div>
       </div>
-      <div className="footer-bottom">
-        <span>© 2026 RentLoop</span>
-        <span>Own less. Experience more.</span>
-        <span>Made for the in-between.</span>
+      <div className="rl-footer-bottom">
+        <span>© 2026 RentLoop. Built for the things between owning.</span>
+        <span>OWN LESS. EXPERIENCE MORE.</span>
       </div>
     </footer>
   );

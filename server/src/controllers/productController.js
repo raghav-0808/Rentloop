@@ -1,5 +1,7 @@
 import Booking from "../models/Booking.js";
 import Product from "../models/Product.js";
+import Review from "../models/Review.js";
+import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
@@ -15,8 +17,49 @@ export const listProducts = asyncHandler(async (req, res) => {
   if (req.query.minPrice !== undefined) filter.dailyPrice = { ...filter.dailyPrice, $gte: Number(req.query.minPrice) };
   if (req.query.maxPrice !== undefined) filter.dailyPrice = { ...filter.dailyPrice, $lte: Number(req.query.maxPrice) };
   if (req.query.search) filter.$text = { $search: String(req.query.search).slice(0, 100) };
+  const sortOptions = {
+    newest: { createdAt: -1 },
+    price_asc: { dailyPrice: 1, createdAt: -1 },
+    price_desc: { dailyPrice: -1, createdAt: -1 },
+  };
+  const itemsQuery = req.query.sort === "popular"
+    ? Product.aggregate([
+      { $match: filter },
+      {
+        $lookup: {
+          from: Review.collection.name,
+          let: { productId: "$_id" },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$product", "$$productId"] } } },
+            { $count: "count" },
+          ],
+          as: "reviewCounts",
+        },
+      },
+      { $addFields: { popularity: { $ifNull: [{ $arrayElemAt: ["$reviewCounts.count", 0] }, 0] } } },
+      { $sort: { popularity: -1, createdAt: -1, _id: 1 } },
+      { $skip: skip },
+      { $limit: limit },
+      {
+        $lookup: {
+          from: User.collection.name,
+          localField: "owner",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1, avatar: 1, city: 1 } }],
+          as: "owner",
+        },
+      },
+      { $unwind: "$owner" },
+      { $project: { bookingRevision: 0, reviewCounts: 0, popularity: 0 } },
+    ])
+    : Product.find(filter)
+      .select("-bookingRevision")
+      .populate("owner", "name avatar city")
+      .sort(sortOptions[req.query.sort || "newest"])
+      .skip(skip)
+      .limit(limit);
   const [items, total] = await Promise.all([
-    Product.find(filter).select("-bookingRevision").populate("owner", "name avatar city").sort({ createdAt: -1 }).skip(skip).limit(limit),
+    itemsQuery,
     Product.countDocuments(filter),
   ]);
   res.json({ success: true, data: { items, pagination: paginationMeta(page, limit, total) } });

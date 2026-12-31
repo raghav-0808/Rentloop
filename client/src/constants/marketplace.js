@@ -2,6 +2,7 @@ import {
   Armchair,
   Bike,
   Camera,
+  Dumbbell,
   Laptop,
   Music2,
   Tent,
@@ -13,7 +14,8 @@ export const categories = [
   { name: "Bikes", value: "Bicycles", Icon: Bike },
   { name: "Tech", value: "Electronics", Icon: Laptop },
   { name: "Home", value: "Furniture", Icon: Armchair },
-  { name: "Outdoors", value: "Travel equipment", Icon: Tent },
+  { name: "Sports", value: "Sports equipment", Icon: Dumbbell },
+  { name: "Travel", value: "Travel equipment", Icon: Tent },
   { name: "Tools", value: "Tools and machinery", Icon: Wrench },
   { name: "Music", value: "Musical instruments", Icon: Music2 },
 ];

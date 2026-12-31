@@ -1,25 +1,41 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
+import { Grid2X2, List, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import ProductCard from "../components/products/ProductCard.jsx";
+import Pagination from "../components/common/Pagination.jsx";
+import { EmptyView, ErrorView } from "../components/common/StateViews.jsx";
 import { categories } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
+
+const pageSize = 12;
 
 export default function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
-  const [pagination, setPagination] = useState(null);
+  const [pagination, setPagination] = useState({ page: 1, pages: 0, total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [view, setView] = useState("grid");
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [city, setCity] = useState(searchParams.get("city") || "");
+  const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") || "");
+  const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "");
+  const [condition, setCondition] = useState(searchParams.get("condition") || "");
+
+  useEffect(() => {
+    setSearch(searchParams.get("search") || "");
+    setCity(searchParams.get("city") || "");
+    setMinPrice(searchParams.get("minPrice") || "");
+    setMaxPrice(searchParams.get("maxPrice") || "");
+    setCondition(searchParams.get("condition") || "");
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
     const params = Object.fromEntries(searchParams.entries());
-    api.get("/products", { params: { ...params, limit: 24 } })
+    api.get("/products", { params: { ...params, limit: pageSize } })
       .then(({ data }) => {
         if (active) {
           setProducts(data.data.items);
@@ -37,71 +53,88 @@ export default function ExplorePage() {
     };
   }, [searchParams]);
 
-  function submitSearch(event) {
+  function applyFilters(event) {
     event.preventDefault();
     const next = new URLSearchParams(searchParams);
-    search.trim() ? next.set("search", search.trim()) : next.delete("search");
-    city.trim() ? next.set("city", city.trim()) : next.delete("city");
+    const values = { search: search.trim(), city: city.trim(), minPrice, maxPrice, condition };
+    for (const [key, value] of Object.entries(values)) value ? next.set(key, value) : next.delete(key);
     next.delete("page");
     setSearchParams(next);
   }
 
-  function chooseCategory(value) {
+  function setFilter(key, value) {
     const next = new URLSearchParams(searchParams);
-    if (next.get("category") === value) next.delete("category");
-    else next.set("category", value);
+    value ? next.set(key, value) : next.delete(key);
     next.delete("page");
     setSearchParams(next);
   }
 
-  const currentCategory = searchParams.get("category");
+  function changePage(page) {
+    const next = new URLSearchParams(searchParams);
+    next.set("page", String(page));
+    setSearchParams(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setCity("");
+    setMinPrice("");
+    setMaxPrice("");
+    setCondition("");
+    setSearchParams({});
+  }
+
+  const selectedCategory = searchParams.get("category") || "";
+  const hasFilters = ["search", "city", "category", "minPrice", "maxPrice", "condition"].some((key) => searchParams.has(key));
 
   return (
-    <div className="explore-page section-pad">
-      <div className="explore-heading">
-        <div>
-          <span className="eyebrow">YOUR NEXT THING IS OUT THERE</span>
-          <h1>Good finds.<br /><span className="font-serif">Close by.</span></h1>
-          <p>Borrow something brilliant from someone just around the corner.</p>
+    <div className="rl-page rl-explore-page">
+      <div className="rl-container">
+        <div className="rl-page-heading rl-explore-heading">
+          <div><span className="rl-eyebrow">THE MARKETPLACE</span><h1>Find your next <em>thing.</em></h1><p>Useful gear, shared by people in your city.</p></div>
+          <div className="rl-result-count"><strong>{pagination.total}</strong><span>rentals<br />in the loop</span></div>
         </div>
-        <div className="explore-count"><span className="count-mark"><SlidersHorizontal size={18} /></span><span>{pagination?.total ?? "—"}<small>things in the loop</small></span></div>
+
+        <form className="rl-filter-panel" onSubmit={applyFilters}>
+          <div className="rl-filter-main">
+            <label className="rl-filter-search"><Search size={17} /><input aria-label="Search products" placeholder="Search gear or a brand" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+            <label className="rl-filter-search"><MapPin size={17} /><input aria-label="Filter by city" placeholder="City or neighbourhood" value={city} onChange={(event) => setCity(event.target.value)} /></label>
+            <button className="rl-button rl-button-primary" type="submit">Find rentals <Search size={15} /></button>
+          </div>
+          <div className="rl-filter-secondary">
+            <label><span>MIN / DAY</span><input aria-label="Minimum daily price" type="number" min="0" placeholder="₹ min" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} /></label>
+            <label><span>MAX / DAY</span><input aria-label="Maximum daily price" type="number" min="0" placeholder="₹ max" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} /></label>
+            <label><span>CONDITION</span><select aria-label="Filter by condition" value={condition} onChange={(event) => setCondition(event.target.value)}><option value="">Any condition</option><option value="new">New</option><option value="like_new">Like new</option><option value="good">Good</option><option value="fair">Fair</option></select></label>
+            <label className="rl-sort-select"><span>SORT BY</span><select aria-label="Sort products" value={searchParams.get("sort") || "newest"} onChange={(event) => setFilter("sort", event.target.value === "newest" ? "" : event.target.value)}><option value="newest">Newest</option><option value="popular">Popular · reviews</option><option value="price_asc">Price · low to high</option><option value="price_desc">Price · high to low</option></select></label>
+            {hasFilters && <button className="rl-clear-filters" type="button" onClick={clearFilters}><X size={14} /> Clear filters</button>}
+          </div>
+        </form>
+
+        <div className="rl-category-rail" aria-label="Product categories">
+          <button className={`rl-category-chip ${!selectedCategory ? "is-active" : ""}`} type="button" onClick={() => setFilter("category", "")}>All gear</button>
+          {categories.map(({ name, value }) => <button className={`rl-category-chip ${selectedCategory === value ? "is-active" : ""}`} type="button" key={value} onClick={() => setFilter("category", selectedCategory === value ? "" : value)}>{name}</button>)}
+        </div>
+
+        <div className="rl-results-toolbar">
+          <div><SlidersHorizontal size={16} /><span>{loading ? "Finding rentals…" : `${pagination.total} ${pagination.total === 1 ? "result" : "results"}`}</span>{selectedCategory && <span className="rl-filter-token">{selectedCategory}</span>}</div>
+          <div className="rl-view-switch" role="group" aria-label="Product layout">
+            <button type="button" aria-label="Grid view" aria-pressed={view === "grid"} className={view === "grid" ? "is-active" : ""} onClick={() => setView("grid")}><Grid2X2 size={16} /></button>
+            <button type="button" aria-label="List view" aria-pressed={view === "list"} className={view === "list" ? "is-active" : ""} onClick={() => setView("list")}><List size={17} /></button>
+          </div>
+        </div>
+
+        {error ? <ErrorView message={error} onRetry={() => setSearchParams(new URLSearchParams(searchParams))} /> : loading ? (
+          <div className={`rl-product-grid ${view === "list" ? "rl-list-view" : ""}`}>{Array.from({ length: 8 }, (_, index) => <div className="rl-product-skeleton" key={index} />)}</div>
+        ) : products.length ? (
+          <>
+            <div className={`rl-product-grid ${view === "list" ? "rl-list-view" : ""}`}>{products.map((product, index) => <ProductCard key={product._id} product={product} index={index} />)}</div>
+            <Pagination page={pagination.page} pages={pagination.pages} onChange={changePage} />
+          </>
+        ) : (
+          <EmptyView title="No rentals match just yet." message="Try a nearby city or loosen a filter to see what’s available." action={<><button className="rl-button rl-button-quiet" onClick={clearFilters} type="button">Clear filters</button><Link className="rl-text-link" to="/register">List an item instead</Link></>} />
+        )}
       </div>
-
-      <form className="explore-search" onSubmit={submitSearch}>
-        <label><Search size={18} /><input aria-label="Search gear" placeholder="Try “camera” or “camping tent”" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-        <span className="search-divider" />
-        <label><span className="search-pin">↗</span><input aria-label="Filter by city" placeholder="Any neighbourhood" value={city} onChange={(event) => setCity(event.target.value)} /></label>
-        <button className="button button-dark" type="submit">Find gear <ArrowUpRight size={16} /></button>
-      </form>
-
-      <div className="filter-row">
-        <span className="eyebrow">TAKE A SHORTCUT</span>
-        <div className="filter-chips">
-          {categories.map(({ name, value }) => (
-            <button className={`filter-chip ${currentCategory === value ? "filter-chip-active" : ""}`} type="button" key={value} onClick={() => chooseCategory(value)}>
-              {name}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {error ? (
-        <div className="notice-card">{error}</div>
-      ) : loading ? (
-        <div className="product-grid explore-products">{[1, 2, 3, 4].map((item) => <div className="product-skeleton" key={item} />)}</div>
-      ) : products.length ? (
-        <div className="product-grid explore-products">
-          {products.map((product, index) => <ProductCard product={product} index={index} key={product._id} />)}
-        </div>
-      ) : (
-        <div className="explore-empty">
-          <span className="empty-market-icon"><Search size={23} /></span>
-          <span className="eyebrow">NOTHING IN THIS CORNER JUST YET</span>
-          <h2>No matches this time.</h2>
-          <p>Clear a filter or try another search. The good stuff is out there.</p>
-          <Link className="button button-lime" to="/explore">See everything <ArrowUpRight size={16} /></Link>
-        </div>
-      )}
     </div>
   );
 }

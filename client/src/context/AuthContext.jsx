@@ -39,6 +39,11 @@ export function AuthProvider({ children }) {
       setUser(data.data.user);
       return data.data.user;
     },
+    async updateProfile(details) {
+      const { data } = await api.patch("/auth/profile", details);
+      setUser(data.data.user);
+      return data.data.user;
+    },
     async logout() {
       await api.post("/auth/logout");
       setUser(null);
