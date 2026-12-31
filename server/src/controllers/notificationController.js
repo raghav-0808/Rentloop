@@ -1,0 +1,24 @@
+import Notification from "../models/Notification.js";
+import { ApiError } from "../utils/ApiError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { getPagination, paginationMeta } from "../utils/pagination.js";
+
+export const listNotifications = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = getPagination(req.query);
+  const filter = { recipient: req.user.id };
+  const [items, total] = await Promise.all([
+    Notification.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Notification.countDocuments(filter),
+  ]);
+  res.json({ success: true, data: { items, pagination: paginationMeta(page, limit, total) } });
+});
+
+export const markNotificationRead = asyncHandler(async (req, res) => {
+  const notification = await Notification.findOneAndUpdate(
+    { _id: req.params.id, recipient: req.user.id },
+    { isRead: true },
+    { returnDocument: "after" },
+  );
+  if (!notification) throw new ApiError(404, "Notification not found.");
+  res.json({ success: true, data: { notification } });
+});

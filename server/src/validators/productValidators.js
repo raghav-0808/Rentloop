@@ -1,0 +1,46 @@
+import { body, param, query } from "express-validator";
+
+export const productIdRule = [param("id").isMongoId()];
+
+export const productRules = [
+  body("title").trim().isLength({ min: 3, max: 120 }),
+  body("description").trim().isLength({ min: 20, max: 5000 }),
+  body("category").trim().isLength({ min: 2, max: 80 }),
+  body("condition").isIn(["new", "like_new", "good", "fair"]),
+  body("city").trim().isLength({ min: 2, max: 100 }),
+  body("dailyPrice").isFloat({ min: 1, max: 1_000_000 }),
+  body("weeklyPrice").optional({ nullable: true }).isFloat({ min: 1, max: 5_000_000 }),
+  body("securityDeposit").optional().isFloat({ min: 0, max: 10_000_000 }),
+  body("images").optional().isArray({ max: 8 }),
+  body("images.*").optional().isURL({ protocols: ["https"], require_protocol: true }),
+  body("specifications").optional().isObject(),
+];
+
+export const productUpdateRules = [
+  body("title").optional().trim().isLength({ min: 3, max: 120 }),
+  body("description").optional().trim().isLength({ min: 20, max: 5000 }),
+  body("category").optional().trim().isLength({ min: 2, max: 80 }),
+  body("condition").optional().isIn(["new", "like_new", "good", "fair"]),
+  body("city").optional().trim().isLength({ min: 2, max: 100 }),
+  body("dailyPrice").optional().isFloat({ min: 1, max: 1_000_000 }),
+  body("weeklyPrice").optional({ nullable: true }).isFloat({ min: 1, max: 5_000_000 }),
+  body("securityDeposit").optional().isFloat({ min: 0, max: 10_000_000 }),
+  body("images").optional().isArray({ max: 8 }),
+  body("images.*").optional().isURL({ protocols: ["https"], require_protocol: true }),
+  body("specifications").optional().isObject(),
+  body().custom((value) => {
+    if (!["title", "description", "category", "brand", "condition", "images", "city", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"]
+      .some((field) => value[field] !== undefined)) {
+      throw new Error("At least one listing field is required.");
+    }
+    return true;
+  }),
+];
+
+export const productQueryRules = [
+  query("minPrice").optional().isFloat({ min: 0 }),
+  query("maxPrice").optional().isFloat({ min: 0 }),
+  query("city").optional().isString().isLength({ max: 100 }),
+  query("category").optional().isString().isLength({ max: 80 }),
+  query("condition").optional().isIn(["new", "like_new", "good", "fair"]),
+];
