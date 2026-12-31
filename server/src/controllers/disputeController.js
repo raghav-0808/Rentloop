@@ -1,5 +1,6 @@
 import Booking from "../models/Booking.js";
 import Dispute from "../models/Dispute.js";
+import Notification from "../models/Notification.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
@@ -36,6 +37,17 @@ export const createDispute = asyncHandler(async (req, res) => {
       );
       booking.returnStatus = "disputed";
       await booking.save({ session });
+      const recipient = String(booking.owner) === String(req.user.id) ? booking.renter : booking.owner;
+      await Notification.create(
+        [{
+          recipient,
+          title: "Dispute raised",
+          message: "A participant has raised a dispute on one of your bookings.",
+          type: "dispute",
+          relatedId: dispute.id,
+        }],
+        { session },
+      );
     });
   } finally {
     await session.endSession();
