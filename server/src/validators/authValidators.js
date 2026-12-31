@@ -29,3 +29,7 @@ export const changePasswordRules = [
   body("currentPassword").isString().notEmpty(),
   body("newPassword").isString().isLength({ min: 10, max: 128 }),
 ];
+
+export const accountStatusRules = [
+  body("isActive").isBoolean({ strict: true }).withMessage("isActive must be a boolean."),
+];
