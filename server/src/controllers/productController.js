@@ -5,14 +5,20 @@ import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
+import { escapeRegex } from "../utils/regex.js";
 
 const editableFields = ["title", "description", "category", "brand", "condition", "images", "city", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"];
 
 export const listProducts = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const filter = { status: "approved", isAvailable: true };
-  for (const key of ["city", "category", "condition"]) {
-    if (typeof req.query[key] === "string" && req.query[key].trim()) filter[key] = req.query[key].trim();
+  for (const key of ["city", "category"]) {
+    if (typeof req.query[key] === "string" && req.query[key].trim()) {
+      filter[key] = new RegExp(`^${escapeRegex(req.query[key].trim())}$`, "i");
+    }
+  }
+  if (typeof req.query.condition === "string" && req.query.condition.trim()) {
+    filter.condition = req.query.condition.trim();
   }
   if (req.query.minPrice !== undefined) filter.dailyPrice = { ...filter.dailyPrice, $gte: Number(req.query.minPrice) };
   if (req.query.maxPrice !== undefined) filter.dailyPrice = { ...filter.dailyPrice, $lte: Number(req.query.maxPrice) };
