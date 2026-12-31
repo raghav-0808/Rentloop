@@ -1,4 +1,5 @@
-import { body, param } from "express-validator";
+import { body, param, query } from "express-validator";
+import { BOOKING_STATUSES } from "../constants/index.js";
 
 export const createBookingRules = [
   body("product").isMongoId(),
@@ -10,4 +11,8 @@ export const bookingIdRule = [param("id").isMongoId()];
 
 export const bookingStatusRule = [
   body("bookingStatus").isIn(["confirmed", "rejected", "cancelled", "active", "completed"]),
+];
+
+export const bookingListQueryRules = [
+  query("status").optional().isIn(BOOKING_STATUSES),
 ];
