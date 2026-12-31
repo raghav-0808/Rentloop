@@ -4,7 +4,7 @@
 
 ## Summary
 
-The project has a working React/Vite client and a modular Express/Mongoose API. Documented REST endpoints are present, and the baseline test suite and production client build pass. The audit found and fixed defects affecting booking activation, upload error responses, cookie expiration, demo seeding safety, and access to unavailable listings.
+The project has a working React/Vite client and a modular Express/Mongoose API. Documented REST endpoints are present, and the backend tests and production client build pass. The audit found and fixed defects affecting booking activation, upload error responses, cookie expiration, demo seeding safety, unavailable listings, and participant access to dispute details.
 
 ## Completed features
 
@@ -35,15 +35,16 @@ The project has a working React/Vite client and a modular Express/Mongoose API. 
 3. **Cookie lifetime could disagree with JWT expiration.** The cookie's `Max-Age` is now derived from the signed token's `exp` claim, so custom `JWT_EXPIRES_IN` settings are respected.
 4. **Demo seed data could be created in production.** The seed command now refuses to run when `NODE_ENV=production`. The fixed demo credential remains documented for local development only.
 5. **Unavailable products could still be fetched by direct ID.** Public detail lookup now requires an approved, available listing, matching the browse endpoint.
+6. **Booking participants could be denied access to dispute details.** The access check compared ObjectId `.id` buffers with string IDs; it now compares normalized participant IDs.
 
 ## Tests and checks
 
-- `npm test` — passed: 11 tests, 0 failures.
+- `npm test` — passed: 12 tests, 0 failures.
 - `npm run build` — passed: Vite production build completed.
 - `npm audit --prefix server` — passed: 0 vulnerabilities reported.
 - `npm audit --prefix client` — passed: 0 vulnerabilities reported.
 - Production seed guard — verified to refuse execution before connecting to the database.
-- Disposable-database API smoke test — passed registration, login, logout, current-user lookup, profile update, password change, password-hash exclusion, configurable cookie/JWT expiry alignment, and unavailable-product access behavior.
+- Disposable-database API smoke tests — passed authentication, product listing, favourites, reviews, notification read, dispute participant reads, admin reads/role denial, and unavailable-product access. Cloudinary correctly returned 503 without credentials.
 - `GET http://localhost:5000/api/health` — returned a successful health response during the audit.
 - `git diff --check` — passed.
 

@@ -4,6 +4,11 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
 
+export function isDisputeParticipant(dispute, booking, userId) {
+  return [dispute.raisedBy, booking.owner, booking.renter]
+    .some((participantId) => String(participantId?._id ?? participantId) === String(userId));
+}
+
 export const createDispute = asyncHandler(async (req, res) => {
   const session = await Booking.startSession();
   let dispute;
@@ -52,7 +57,7 @@ export const getDispute = asyncHandler(async (req, res) => {
   const dispute = await Dispute.findById(req.params.id).populate("booking", "owner renter product bookingStatus");
   if (!dispute) throw new ApiError(404, "Dispute not found.");
   const booking = dispute.booking;
-  if (dispute.raisedBy.id !== req.user.id && booking.owner.id !== req.user.id && booking.renter.id !== req.user.id) {
+  if (!isDisputeParticipant(dispute, booking, req.user.id)) {
     throw new ApiError(403, "You cannot view this dispute.");
   }
   res.json({ success: true, data: { dispute } });
