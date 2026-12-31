@@ -10,14 +10,17 @@ export function notFoundHandler(req, res) {
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
 
+  const isJwtError = error.name === "JsonWebTokenError" || error.name === "TokenExpiredError";
   const statusCode = error.statusCode || error.status || (
-    error.name === "MulterError"
-      ? error.code === "LIMIT_FILE_SIZE" ? 413 : 400
-      : error.code === 11000 ? 409
-        : error.name === "ValidationError" || error.name === "CastError" ? 400 : 500
+    isJwtError ? 401
+      : error.name === "MulterError"
+        ? error.code === "LIMIT_FILE_SIZE" ? 413 : 400
+        : error.code === 11000 ? 409
+          : error.name === "ValidationError" || error.name === "CastError" ? 400 : 500
   );
-  const message =
-    error.code === 11000
+  const message = isJwtError
+    ? "Your session is invalid or expired."
+    : error.code === 11000
       ? "A record with that value already exists."
       : error.name === "CastError"
         ? "The requested resource identifier is invalid."
