@@ -6,11 +6,25 @@ import { getPagination, paginationMeta } from "../utils/pagination.js";
 export const listNotifications = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const filter = { recipient: req.user.id };
-  const [items, total] = await Promise.all([
+  const [items, total, unreadCount] = await Promise.all([
     Notification.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
     Notification.countDocuments(filter),
+    Notification.countDocuments({ ...filter, isRead: false }),
   ]);
-  res.json({ success: true, data: { items, pagination: paginationMeta(page, limit, total) } });
+  res.json({ success: true, data: { items, unreadCount, pagination: paginationMeta(page, limit, total) } });
+});
+
+export const getUnreadCount = asyncHandler(async (req, res) => {
+  const unreadCount = await Notification.countDocuments({ recipient: req.user.id, isRead: false });
+  res.json({ success: true, data: { unreadCount } });
+});
+
+export const markAllNotificationsRead = asyncHandler(async (req, res) => {
+  const result = await Notification.updateMany(
+    { recipient: req.user.id, isRead: false },
+    { $set: { isRead: true } },
+  );
+  res.json({ success: true, message: "All notifications marked as read.", data: { updatedCount: result.modifiedCount } });
 });
 
 export const markNotificationRead = asyncHandler(async (req, res) => {
