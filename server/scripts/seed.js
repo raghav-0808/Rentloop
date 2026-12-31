@@ -47,6 +47,9 @@ const demoProducts = [
 ];
 
 try {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("The demo seed script cannot run when NODE_ENV is production.");
+  }
   await connectDatabase();
   const passwordHash = await bcrypt.hash("RentLoopDemo!2026", 12);
   const owner = await User.findOneAndUpdate(
