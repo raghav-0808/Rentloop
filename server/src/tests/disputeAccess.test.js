@@ -21,3 +21,16 @@ test("dispute access compares participant ObjectIds with the authenticated user 
   assert.equal(isDisputeParticipant(dispute, booking, raiser.toString()), true);
   assert.equal(isDisputeParticipant(dispute, booking, new mongoose.Types.ObjectId().toString()), false);
 });
+
+test("dispute access supports populated participant objects", () => {
+  const owner = new mongoose.Types.ObjectId();
+  const renter = new mongoose.Types.ObjectId();
+  const raiser = new mongoose.Types.ObjectId();
+  const booking = { owner: { _id: owner, name: "Owner" }, renter: { _id: renter, name: "Renter" } };
+  const dispute = { raisedBy: { _id: raiser, name: "Raiser" } };
+
+  assert.equal(isDisputeParticipant(dispute, booking, owner.toString()), true);
+  assert.equal(isDisputeParticipant(dispute, booking, renter.toString()), true);
+  assert.equal(isDisputeParticipant(dispute, booking, raiser.toString()), true);
+  assert.equal(isDisputeParticipant(dispute, booking, "000000000000000000000000"), false);
+});
