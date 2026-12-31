@@ -6,28 +6,50 @@ export const productRules = [
   body("title").trim().isLength({ min: 3, max: 120 }),
   body("description").trim().isLength({ min: 20, max: 5000 }),
   body("category").trim().isLength({ min: 2, max: 80 }),
+  body("brand").optional({ nullable: true }).isString().trim().isLength({ max: 80 }),
   body("condition").isIn(["new", "like_new", "good", "fair"]),
   body("city").trim().isLength({ min: 2, max: 100 }),
+  body("address").optional({ nullable: true }).isString().trim().isLength({ max: 200 }),
   body("dailyPrice").isFloat({ min: 1, max: 1_000_000 }),
   body("weeklyPrice").optional({ nullable: true }).isFloat({ min: 1, max: 5_000_000 }),
   body("securityDeposit").optional().isFloat({ min: 0, max: 10_000_000 }),
   body("images").optional().isArray({ max: 8 }),
   body("images.*").optional().isURL({ protocols: ["https"], require_protocol: true }),
-  body("specifications").optional().isObject(),
+  body("specifications").optional().isObject().custom((value) => {
+    const entries = Object.entries(value);
+    if (entries.length > 30) throw new Error("A maximum of 30 specifications are allowed.");
+    for (const [key, item] of entries) {
+      if (key.length > 60 || String(item).length > 200) {
+        throw new Error("Specification keys and values exceed maximum length.");
+      }
+    }
+    return true;
+  }),
 ];
 
 export const productUpdateRules = [
   body("title").optional().trim().isLength({ min: 3, max: 120 }),
   body("description").optional().trim().isLength({ min: 20, max: 5000 }),
   body("category").optional().trim().isLength({ min: 2, max: 80 }),
+  body("brand").optional({ nullable: true }).isString().trim().isLength({ max: 80 }),
   body("condition").optional().isIn(["new", "like_new", "good", "fair"]),
   body("city").optional().trim().isLength({ min: 2, max: 100 }),
+  body("address").optional({ nullable: true }).isString().trim().isLength({ max: 200 }),
   body("dailyPrice").optional().isFloat({ min: 1, max: 1_000_000 }),
   body("weeklyPrice").optional({ nullable: true }).isFloat({ min: 1, max: 5_000_000 }),
   body("securityDeposit").optional().isFloat({ min: 0, max: 10_000_000 }),
   body("images").optional().isArray({ max: 8 }),
   body("images.*").optional().isURL({ protocols: ["https"], require_protocol: true }),
-  body("specifications").optional().isObject(),
+  body("specifications").optional().isObject().custom((value) => {
+    const entries = Object.entries(value);
+    if (entries.length > 30) throw new Error("A maximum of 30 specifications are allowed.");
+    for (const [key, item] of entries) {
+      if (key.length > 60 || String(item).length > 200) {
+        throw new Error("Specification keys and values exceed maximum length.");
+      }
+    }
+    return true;
+  }),
   body().custom((value) => {
     if (!["title", "description", "category", "brand", "condition", "images", "city", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"]
       .some((field) => value[field] !== undefined)) {
