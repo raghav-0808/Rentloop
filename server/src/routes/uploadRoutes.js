@@ -6,7 +6,7 @@ import { validate } from "../middleware/validate.js";
 import { deleteUploadedImagesRules } from "../validators/uploadValidators.js";
 
 const router = Router();
-router.post("/images", authenticate, upload.array("images", 8), validateUploadedImages, uploadImages);
+router.post("/images", authenticate, upload.array("images", 4), validateUploadedImages, uploadImages);
 router.delete("/images", authenticate, deleteUploadedImagesRules, validate, deleteUploadedImages);
 
 export default router;

@@ -32,7 +32,7 @@ Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with cr
 | GET | `/notifications` | Signed in |
 | GET | `/notifications/unread-count` | Signed in |
 | PATCH | `/notifications/:id/read`, `/notifications/read-all` | Recipient |
-| POST | `/uploads/images` | Signed in; Cloudinary configured; JPEG/PNG/WebP up to 5 MB each, max 8 |
+| POST | `/uploads/images` | Signed in; Cloudinary configured; 1–4 JPEG/PNG/WebP images, up to 5 MB each |
 | DELETE | `/uploads/images` | Signed in; removes only the caller's uploaded Cloudinary assets |
 | GET | `/admin/dashboard`, `/admin/users`, `/admin/products`, `/admin/bookings`, `/admin/disputes` | Admin |
 | PATCH | `/admin/users/:id/status`, `/admin/products/:id/status`, `/admin/disputes/:id` | Admin |

@@ -189,8 +189,8 @@ try {
   if (env.nodeEnv === "production") {
     throw new Error("The local seed script cannot run when NODE_ENV is production.");
   }
-  assertLocalTestMongoUri(env.mongoUri);
-  await connectDatabase();
+  assertLocalTestMongoUri(env.mongoTestUri);
+  await connectDatabase(env.mongoTestUri);
 
   const passwordHash = await bcrypt.hash(localPassword, 12);
   const [renter, owner, admin] = await Promise.all([

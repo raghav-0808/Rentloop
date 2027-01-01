@@ -8,7 +8,7 @@
 
 - Cloudinary credentials are read by the server only from `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`.
 - Uploads are authenticated and stored under `rentloop/<user-id>/`.
-- Accepted files are restricted by content signature to JPEG, PNG, and WebP; uploads are limited to 5 MB per file and 8 files per request.
+- Accepted files are restricted by content signature to JPEG, PNG, and WebP; uploads require at least 1 image and are limited to 4 files per request at 5 MB per file.
 - Images use secure URLs and a size/quality transformation.
 - If Cloudinary is unconfigured, the API returns an explicit 503 rather than a fake URL or success response.
 - If a multi-image upload partially fails, already-uploaded assets are cleaned up; cleanup failures are logged and surfaced as an error.

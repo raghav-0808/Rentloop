@@ -30,6 +30,7 @@ test("productRules validates location coordinate pairs and ranges", async () => 
     condition: "good",
     city: "Bengaluru",
     dailyPrice: 500,
+    images: ["https://example.com/listing-image.jpg"],
   };
   const valid = await runRules(productRules, {
     body: { ...base, state: "Karnataka", country: "India", latitude: "12.97", longitude: "77.59" },
@@ -44,6 +45,28 @@ test("productRules validates location coordinate pairs and ranges", async () => 
   assert.equal(outOfRange.isEmpty(), false);
 });
 
+test("productRules requires between 1 and 4 listing photos", async () => {
+  const base = {
+    title: "Photo limit test item",
+    description: "A sufficiently detailed description for this listing.",
+    category: "Cameras",
+    condition: "good",
+    city: "Bengaluru",
+    dailyPrice: 500,
+  };
+  const missing = await runRules(productRules, { body: base });
+  const tooMany = await runRules(productRules, {
+    body: { ...base, images: Array.from({ length: 5 }, (_, index) => `https://example.com/${index}.jpg`) },
+  });
+  const withinLimit = await runRules(productRules, {
+    body: { ...base, images: ["https://example.com/one.jpg", "https://example.com/two.jpg", "https://example.com/three.jpg", "https://example.com/four.jpg"] },
+  });
+
+  assert.equal(missing.isEmpty(), false);
+  assert.equal(tooMany.isEmpty(), false);
+  assert.equal(withinLimit.isEmpty(), true);
+});
+
 test("productRules rejects excessive specifications count", async () => {
   const specifications = Object.fromEntries(Array.from({ length: 31 }, (_, idx) => [`k${idx}`, "v"]));
   const result = await runRules(productRules, {
@@ -54,6 +77,7 @@ test("productRules rejects excessive specifications count", async () => {
       condition: "good",
       city: "Bengaluru",
       dailyPrice: 500,
+      images: ["https://example.com/listing-image.jpg"],
       specifications,
     },
   });

@@ -13,6 +13,8 @@ try {
     console.info(`RentLoop API listening on port ${env.port}.`);
   });
 } catch (error) {
-  console.error("Failed to start RentLoop API:", error);
+  console.error("RentLoop API startup failed because the MongoDB connection could not be established.", {
+    name: error instanceof Error ? error.name : "UnknownError",
+  });
   process.exitCode = 1;
 }

@@ -28,9 +28,9 @@ export const productRules = [
   body("dailyPrice").isFloat({ min: 1, max: 1_000_000 }),
   body("weeklyPrice").optional({ nullable: true }).isFloat({ min: 1, max: 5_000_000 }),
   body("securityDeposit").optional().isFloat({ min: 0, max: 10_000_000 }),
-  body("images").optional().isArray({ max: 8 }),
+  body("images").isArray({ min: 1, max: 4 }),
   body("images.*").optional().isURL({ protocols: ["https"], require_protocol: true }),
-  body("imageAssets").optional().isArray({ max: 8 }),
+  body("imageAssets").optional().isArray({ max: 4 }),
   body("imageAssets.*.url").optional().isURL({ protocols: ["https"], require_protocol: true }),
   body("imageAssets.*.publicId").optional().isString().trim().isLength({ min: 1, max: 255 }),
   body("specifications").optional().isObject().custom((value) => {
@@ -57,9 +57,9 @@ export const productUpdateRules = [
   body("dailyPrice").optional().isFloat({ min: 1, max: 1_000_000 }),
   body("weeklyPrice").optional({ nullable: true }).isFloat({ min: 1, max: 5_000_000 }),
   body("securityDeposit").optional().isFloat({ min: 0, max: 10_000_000 }),
-  body("images").optional().isArray({ max: 8 }),
+  body("images").optional().isArray({ min: 1, max: 4 }),
   body("images.*").optional().isURL({ protocols: ["https"], require_protocol: true }),
-  body("imageAssets").optional().isArray({ max: 8 }),
+  body("imageAssets").optional().isArray({ max: 4 }),
   body("imageAssets.*.url").optional().isURL({ protocols: ["https"], require_protocol: true }),
   body("imageAssets.*.publicId").optional().isString().trim().isLength({ min: 1, max: 255 }),
   body("specifications").optional().isObject().custom((value) => {

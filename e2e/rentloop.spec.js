@@ -321,8 +321,27 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
         },
       }),
     }));
+    const loginResponsePromise = ownerPage.waitForResponse((response) =>
+      response.url().includes("/api/auth/login") && response.request().method() === "POST");
     await signIn(ownerPage, ownerEmail);
+    const loginResponse = await loginResponsePromise;
+    const ownerId = (await loginResponse.json()).data.user._id;
+    await ownerPage.route("**/api/uploads/images", (route) => route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        data: {
+          images: [{
+            url: `https://res.cloudinary.com/demo/image/upload/v123/rentloop/${ownerId}/e2e-photo.jpg`,
+            publicId: `rentloop/${ownerId}/e2e-photo`,
+          }],
+        },
+      }),
+    }));
     await ownerPage.goto("/listings/new");
+    await expect(ownerPage.locator('input[type="url"]')).toHaveCount(0);
+    await expect(ownerPage.getByLabel(/Specifications/)).toHaveCount(0);
     await ownerPage.getByLabel("Listing title").fill(listingTitle);
     await ownerPage.getByLabel("Description").fill("A local end-to-end listing used to verify moderation.");
     await ownerPage.getByLabel("Category").selectOption("Electronics");
@@ -333,6 +352,14 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
     await expect(ownerPage.getByLabel("Latitude")).toHaveValue("12.9716");
     await expect(ownerPage.getByLabel("Longitude")).toHaveValue("77.5946");
     await ownerPage.getByLabel("Daily price").fill("250");
+    await ownerPage.getByRole("button", { name: "Submit for review" }).click();
+    await expect(ownerPage.getByRole("alert")).toContainText("Add at least 1 photo");
+    await ownerPage.locator('input[type="file"]').setInputFiles({
+      name: "listing.png",
+      mimeType: "image/png",
+      buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    });
+    await expect(ownerPage.getByAltText("Selected listing image 1")).toBeVisible();
     await ownerPage.getByRole("button", { name: "Submit for review" }).click();
     await expect(ownerPage.getByText(listingTitle)).toBeVisible();
     const listingRow = ownerPage.locator(".owner-listing-row").filter({ hasText: listingTitle });

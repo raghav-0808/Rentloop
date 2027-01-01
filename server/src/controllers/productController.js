@@ -88,6 +88,7 @@ export const getProduct = asyncHandler(async (req, res) => {
 export const createProduct = asyncHandler(async (req, res) => {
   const values = Object.fromEntries(editableFields.filter((key) => req.body[key] !== undefined).map((key) => [key, req.body[key]]));
   const images = values.images || [];
+  if (images.length < 1 || images.length > 4) throw new ApiError(400, "Listings must have between 1 and 4 photos.");
   const imageAssets = assertOwnedCloudinaryAssets(req.body.imageAssets || [], req.user.id, images);
   const product = await Product.create({ ...values, images, imageAssets, owner: req.user.id, status: "pending" });
   const responseProduct = product.toObject();
@@ -102,6 +103,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
   if (!product) throw new ApiError(404, "Listing not found.");
 
   const images = values.images ?? product.images;
+  if (images.length < 1 || images.length > 4) throw new ApiError(400, "Listings must have between 1 and 4 photos.");
   const imageAssets = req.body.imageAssets === undefined
     ? (product.imageAssets || []).filter((asset) => images.includes(asset.url))
     : assertOwnedCloudinaryAssets(req.body.imageAssets, req.user.id, images);

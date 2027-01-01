@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Check, Locate, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Locate, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { categories } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
@@ -20,25 +20,9 @@ const emptyListing = {
   dailyPrice: "",
   weeklyPrice: "",
   securityDeposit: "0",
-  images: [""],
+  images: [],
   imageAssets: [],
-  specifications: "",
 };
-
-function readSpecifications(specifications) {
-  if (!specifications) return "";
-  const entries = specifications instanceof Map ? [...specifications] : Object.entries(specifications);
-  return entries.map(([key, value]) => `${key} = ${value}`).join("\n");
-}
-
-function parseSpecifications(value) {
-  return Object.fromEntries(
-    value.split(/\r?\n/)
-      .map((line) => line.split("="))
-      .filter(([key, item]) => key?.trim() && item?.trim())
-      .map(([key, item]) => [key.trim(), item.trim()]),
-  );
-}
 
 export default function ListingFormPage() {
   const { productId } = useParams();
@@ -76,9 +60,8 @@ export default function ListingFormPage() {
           dailyPrice: String(product.dailyPrice),
           weeklyPrice: product.weeklyPrice == null ? "" : String(product.weeklyPrice),
           securityDeposit: String(product.securityDeposit || 0),
-          images: product.images?.length ? product.images : [""],
+          images: product.images || [],
           imageAssets: product.imageAssets || [],
-          specifications: readSpecifications(product.specifications),
         });
       })
       .catch((requestError) => {
@@ -117,17 +100,6 @@ export default function ListingFormPage() {
     }));
   }
 
-  function updateImage(index, value) {
-    setForm((current) => ({
-      ...current,
-      images: current.images.map((image, itemIndex) => itemIndex === index ? value : image),
-    }));
-  }
-
-  function addImage() {
-    setForm((current) => current.images.length >= 8 ? current : { ...current, images: [...current.images, ""] });
-  }
-
   function removeImage(index) {
     setForm((current) => ({
       ...current,
@@ -139,14 +111,25 @@ export default function ListingFormPage() {
     const selected = Array.from(event.target.files || []);
     event.target.value = "";
     const allowed = selected.filter((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type) && file.size <= 5 * 1024 * 1024);
+    const remainingSlots = Math.max(0, 4 - form.images.length - files.length);
     if (allowed.length !== selected.length) setError("Choose JPEG, PNG, or WebP images up to 5 MB each.");
+    else if (allowed.length > remainingSlots) setError("Listings can have a maximum of 4 photos.");
     else setError("");
-    setFiles((current) => [...current, ...allowed].slice(0, Math.max(0, 8 - form.images.filter((image) => image.trim()).length)));
+    setFiles((current) => [...current, ...allowed].slice(0, Math.max(0, 4 - form.images.length - current.length)));
   }
 
   async function submit(event) {
     event.preventDefault();
     setError("");
+    const imageCount = form.images.length + files.length;
+    if (imageCount < 1) {
+      setError("Add at least 1 photo to your listing.");
+      return;
+    }
+    if (imageCount > 4) {
+      setError("Listings can have a maximum of 4 photos.");
+      return;
+    }
     setSaving(true);
     let uploadedAssets = [];
     if (files.length) {
@@ -163,11 +146,11 @@ export default function ListingFormPage() {
         return;
       }
     }
-    const images = [...form.images.map((image) => image.trim()).filter(Boolean), ...uploadedAssets.map((image) => image.url)].slice(0, 8);
+    const images = [...form.images, ...uploadedAssets.map((image) => image.url)];
     const imageAssets = [
       ...(form.imageAssets || []).filter((asset) => images.includes(asset.url)),
       ...uploadedAssets,
-    ].slice(0, 8);
+    ];
     const payload = {
       title: form.title.trim(),
       description: form.description.trim(),
@@ -185,7 +168,6 @@ export default function ListingFormPage() {
       securityDeposit: Number(form.securityDeposit || 0),
       images,
       imageAssets,
-      specifications: parseSpecifications(form.specifications),
     };
 
     try {
@@ -271,25 +253,15 @@ export default function ListingFormPage() {
         </section>
 
         <section className="listing-form-section">
-          <div className="listing-section-title"><span>04</span><div><h2>Add the useful details</h2><p>Photos and specs help your listing find the right person.</p></div></div>
+          <div className="listing-section-title"><span>04</span><div><h2>Add listing photos</h2><p>Upload 1–4 clear photos of your item.</p></div></div>
           <div className="listing-fields">
             <div className="field-wide">
-              <div className="field-heading"><span>Image links</span><span className="field-optional">Secure image URLs · up to 8</span></div>
-              <p className="rl-upload-note">You can add image links or upload files. File uploads require Cloudinary to be configured on the server; HTTPS image links work independently.</p>
-              <div className="image-url-list">
-                {form.images.map((image, index) => (
-                  <div className="image-url-row" key={index}>
-                    <input type="url" aria-label={`Image URL ${index + 1}`} placeholder="https://…" value={image} onChange={(event) => updateImage(index, event.target.value)} />
-                    {form.images.length > 1 && <button className="icon-button" type="button" aria-label="Remove image URL" onClick={() => removeImage(index)}><Trash2 size={15} /></button>}
-                  </div>
-                ))}
-                {form.images.length < 8 && <button className="add-image-button" type="button" onClick={addImage}><Plus size={14} /> Add another image</button>}
-              </div>
-              <label className="rl-upload-picker">Choose images<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={files.length + form.images.filter((image) => image.trim()).length >= 8} onChange={chooseFiles} /><small>JPEG, PNG, WebP · 5 MB max each · 8 images total</small></label>
-              {form.images.filter((image) => image.trim()).length > 0 && <div className="rl-upload-previews">{form.images.filter((image) => image.trim()).map((image, index) => <div className="rl-upload-preview rl-url-preview" key={`${image}-${index}`}><img src={image} alt={`Listing image preview ${index + 1}`} onError={(event) => { event.currentTarget.hidden = true; }} /><span>{index + 1}</span></div>)}</div>}
+              <div className="field-heading"><span>Photos</span><span className="field-optional">Required · 1–4 photos</span></div>
+              <p className="rl-upload-note">Upload JPEG, PNG, or WebP photos. Each file can be up to 5 MB.</p>
+              <label className="rl-upload-picker">Choose photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={files.length + form.images.length >= 4} onChange={chooseFiles} /><small>1–4 photos total · 5 MB max each</small></label>
+              {form.images.length > 0 && <div className="rl-upload-previews">{form.images.map((image, index) => <div className="rl-upload-preview" key={`${image}-${index}`}><img src={image} alt={`Listing photo ${index + 1}`} onError={(event) => { event.currentTarget.hidden = true; }} /><button type="button" className="icon-button" aria-label={`Remove listing photo ${index + 1}`} onClick={() => removeImage(index)}><Trash2 size={14} /></button></div>)}</div>}
               {previews.length > 0 && <div className="rl-upload-previews">{previews.map((preview, index) => <div className="rl-upload-preview" key={preview}><img src={preview} alt={`Selected listing image ${index + 1}`} /><button type="button" className="icon-button" aria-label={`Remove selected image ${index + 1}`} onClick={() => setFiles((current) => current.filter((_file, fileIndex) => fileIndex !== index))}><Trash2 size={14} /></button></div>)}</div>}
             </div>
-            <label className="field-wide">Specifications <span className="field-optional">(one key = value per line)</span><textarea name="specifications" rows={4} placeholder={"Battery = 2 included\nAccessories = Carry case"} value={form.specifications} onChange={update} /></label>
           </div>
         </section>
 

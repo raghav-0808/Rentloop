@@ -13,7 +13,7 @@ test("database-backed Phase 3 API workflows use only the local test database", a
     throw new Error("Integration tests cannot run with NODE_ENV=production.");
   }
   assertLocalTestMongoUri(testUri);
-  process.env.MONGODB_URI = testUri;
+  process.env.MONGODB_URI ||= testUri;
   process.env.JWT_SECRET = "phase3-integration-secret-at-least-32-characters";
   process.env.CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
   process.env.NODE_ENV = "test";
@@ -79,7 +79,7 @@ test("database-backed Phase 3 API workflows use only the local test database", a
   }
 
   try {
-    await connectDatabase();
+    await connectDatabase(testUri);
     const hello = await mongoose.connection.db.admin().command({ hello: 1 });
     transactionsSupported = Boolean(hello.setName || hello.msg === "isdbgrid");
     await Promise.all([User.init(), Product.init(), Booking.init(), Review.init(), Dispute.init(), Notification.init()]);
@@ -264,6 +264,7 @@ test("database-backed Phase 3 API workflows use only the local test database", a
           latitude: 12.9716,
           longitude: 77.5946,
           dailyPrice: 500,
+          images: ["https://example.com/location-listing.jpg"],
         });
       assert.equal(createLocation.status, 201);
       const locationProductId = createLocation.body.data.product._id;
@@ -455,10 +456,19 @@ test("database-backed Phase 3 API workflows use only the local test database", a
         t.diagnostic("Cloudinary upload call skipped because credentials are configured; avoid external upload in tests.");
         return;
       }
+      const noFiles = await withCookie(request(app).post("/api/uploads/images"), tokens.owner);
+      assert.equal(noFiles.status, 400);
+
       const validPngHeader = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
       const missingProvider = await withCookie(request(app).post("/api/uploads/images"), tokens.owner)
         .attach("images", validPngHeader, { filename: "header.png", contentType: "image/png" });
       assert.equal(missingProvider.status, 503);
+
+      const tooManyFilesRequest = withCookie(request(app).post("/api/uploads/images"), tokens.owner);
+      for (let index = 0; index < 5; index += 1) {
+        tooManyFilesRequest.attach("images", validPngHeader, { filename: `image-${index}.png`, contentType: "image/png" });
+      }
+      assert.equal((await tooManyFilesRequest).status, 400);
     });
 
     await t.test("transaction workflows: booking lifecycle, overlap, ownership, and dispute creation", { skip: !transactionsSupported && "Local MongoDB is standalone; transactions require a replica set." }, async () => {

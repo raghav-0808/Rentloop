@@ -8,10 +8,10 @@ import {
 } from "../services/cloudinaryService.js";
 
 export const uploadImages = asyncHandler(async (req, res) => {
+  if (!req.files?.length) throw new ApiError(400, "At least one image file is required.");
   if (!hasCloudinaryConfiguration()) {
     throw new ApiError(503, "Image uploads are not configured.");
   }
-  if (!req.files?.length) throw new ApiError(400, "At least one image file is required.");
   const images = await uploadCloudinaryImages(req.files, req.user.id);
   res.status(201).json({ success: true, data: { images } });
 });
