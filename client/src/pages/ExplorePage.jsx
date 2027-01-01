@@ -6,25 +6,31 @@ import Pagination from "../components/common/Pagination.jsx";
 import { EmptyView, ErrorView } from "../components/common/StateViews.jsx";
 import { categories } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
+import { useSelectedLocation } from "../context/LocationContext.jsx";
 
 const pageSize = 12;
 
 export default function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { selectedLocation, setSelectedLocation, clearSelectedLocation } = useSelectedLocation();
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 0, total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [view, setView] = useState("grid");
   const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [city, setCity] = useState(searchParams.get("city") || "");
+  const [city, setCity] = useState(searchParams.get("city") || selectedLocation?.city || "");
   const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") || "");
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "");
   const [condition, setCondition] = useState(searchParams.get("condition") || "");
 
   useEffect(() => {
     setSearch(searchParams.get("search") || "");
-    setCity(searchParams.get("city") || "");
+    const queryCity = searchParams.get("city");
+    setCity(queryCity ?? selectedLocation?.city ?? "");
+    if (queryCity) {
+      setSelectedLocation((current) => current?.city === queryCity ? current : { city: queryCity });
+    }
     setMinPrice(searchParams.get("minPrice") || "");
     setMaxPrice(searchParams.get("maxPrice") || "");
     setCondition(searchParams.get("condition") || "");
@@ -58,6 +64,11 @@ export default function ExplorePage() {
     const next = new URLSearchParams(searchParams);
     const values = { search: search.trim(), city: city.trim(), minPrice, maxPrice, condition };
     for (const [key, value] of Object.entries(values)) value ? next.set(key, value) : next.delete(key);
+    if (city.trim()) {
+      setSelectedLocation((current) => current?.city === city.trim() ? current : { city: city.trim() });
+    } else {
+      clearSelectedLocation();
+    }
     next.delete("page");
     setSearchParams(next);
   }
@@ -82,7 +93,22 @@ export default function ExplorePage() {
     setMinPrice("");
     setMaxPrice("");
     setCondition("");
+    clearSelectedLocation();
     setSearchParams({});
+  }
+
+  function updateCity(value) {
+    setCity(value);
+    setSelectedLocation(value.trim() ? { city: value.trim() } : null);
+  }
+
+  function clearCity() {
+    setCity("");
+    clearSelectedLocation();
+    const next = new URLSearchParams(searchParams);
+    next.delete("city");
+    next.delete("page");
+    setSearchParams(next);
   }
 
   const selectedCategory = searchParams.get("category") || "";
@@ -99,7 +125,7 @@ export default function ExplorePage() {
         <form className="rl-filter-panel" onSubmit={applyFilters}>
           <div className="rl-filter-main">
             <label className="rl-filter-search"><Search size={17} /><input aria-label="Search products" placeholder="Search gear or a brand" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-            <label className="rl-filter-search"><MapPin size={17} /><input aria-label="Filter by city" placeholder="City or neighbourhood" value={city} onChange={(event) => setCity(event.target.value)} /></label>
+            <div className="rl-filter-search rl-filter-location"><MapPin size={17} /><input aria-label="Filter by city" maxLength={100} placeholder="City or neighbourhood" value={city} onChange={(event) => updateCity(event.target.value)} />{city && <button type="button" aria-label="Clear selected location" onClick={clearCity}><X size={14} /></button>}</div>
             <button className="rl-button rl-button-primary" type="submit">Find rentals <Search size={15} /></button>
           </div>
           <div className="rl-filter-secondary">

@@ -50,6 +50,12 @@ test("product filters reject invalid numeric bounds", async () => {
   assert.equal(response.body.success, false);
 });
 
+test("reverse geocoding rejects invalid coordinates before calling the provider", async () => {
+  const response = await request(app).get("/api/locations/reverse?latitude=91&longitude=181");
+  assert.equal(response.status, 400);
+  assert.equal(response.body.success, false);
+});
+
 test("owner listing details require authentication", async () => {
   const response = await request(app).get("/api/products/my-listings/507f1f77bcf86cd799439011");
   assert.equal(response.status, 401);

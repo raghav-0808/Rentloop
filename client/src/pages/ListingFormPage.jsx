@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Check, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Locate, Plus, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { categories } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
+import { useCurrentLocation } from "../hooks/useCurrentLocation.js";
 
 const emptyListing = {
   title: "",
@@ -11,6 +12,10 @@ const emptyListing = {
   brand: "",
   condition: "good",
   city: "",
+  state: "",
+  country: "",
+  latitude: "",
+  longitude: "",
   address: "",
   dailyPrice: "",
   weeklyPrice: "",
@@ -46,6 +51,7 @@ export default function ListingFormPage() {
   const [files, setFiles] = useState([]);
   const [previews, setPreviews] = useState([]);
   const [error, setError] = useState("");
+  const { detect, loading: locating, error: locationError, clearError: clearLocationError } = useCurrentLocation();
 
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
@@ -63,6 +69,10 @@ export default function ListingFormPage() {
         setForm({
           ...emptyListing,
           ...product,
+          state: product.state || "",
+          country: product.country || "",
+          latitude: product.latitude == null ? "" : String(product.latitude),
+          longitude: product.longitude == null ? "" : String(product.longitude),
           dailyPrice: String(product.dailyPrice),
           weeklyPrice: product.weeklyPrice == null ? "" : String(product.weeklyPrice),
           securityDeposit: String(product.securityDeposit || 0),
@@ -84,7 +94,27 @@ export default function ListingFormPage() {
 
   function update(event) {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    if (name === "city") {
+      setForm((current) => ({ ...current, city: value, state: "", country: "", latitude: "", longitude: "" }));
+    } else if (name === "state" || name === "country") {
+      setForm((current) => ({ ...current, [name]: value, latitude: "", longitude: "" }));
+    } else {
+      setForm((current) => ({ ...current, [name]: value }));
+    }
+    clearLocationError();
+  }
+
+  async function handleDetectLocation() {
+    const location = await detect();
+    if (!location) return;
+    setForm((current) => ({
+      ...current,
+      city: location.city,
+      state: location.state,
+      country: location.country,
+      latitude: String(location.latitude),
+      longitude: String(location.longitude),
+    }));
   }
 
   function updateImage(index, value) {
@@ -145,6 +175,10 @@ export default function ListingFormPage() {
       brand: form.brand.trim(),
       condition: form.condition,
       city: form.city.trim(),
+      state: form.state.trim(),
+      country: form.country.trim(),
+      latitude: form.latitude === "" ? null : Number(form.latitude),
+      longitude: form.longitude === "" ? null : Number(form.longitude),
       address: form.address.trim(),
       dailyPrice: Number(form.dailyPrice),
       weeklyPrice: form.weeklyPrice === "" ? null : Number(form.weeklyPrice),
@@ -207,8 +241,23 @@ export default function ListingFormPage() {
         <section className="listing-form-section">
           <div className="listing-section-title"><span>02</span><div><h2>Where can it be picked up?</h2><p>Share a city and a pickup area. Keep your exact address private until needed.</p></div></div>
           <div className="listing-fields">
-            <label>City<input name="city" required maxLength={100} placeholder="e.g. Bengaluru" value={form.city} onChange={update} /></label>
+            <div className="field-wide rl-listing-location-tools">
+              <button className="rl-location-detect" type="button" onClick={handleDetectLocation} disabled={locating}>
+                <Locate size={15} /> {locating ? "Detecting location…" : "Detect My Location"}
+              </button>
+              <span className="rl-location-attribution">Reverse geocoding by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></span>
+              <small>Location coordinates are saved privately with your listing and are not shown in public search results.</small>
+              {locationError && <span className="rl-location-message rl-location-error" role="alert">{locationError}</span>}
+              {form.city && <span className="rl-location-message" role="status">Selected: {[form.city, form.state, form.country].filter(Boolean).join(", ")}</span>}
+            </div>
+            <label>City<input name="city" required minLength={2} maxLength={100} placeholder="e.g. Bengaluru" value={form.city} onChange={update} /></label>
+            <label>State / region <span className="field-optional">(optional)</span><input name="state" maxLength={100} placeholder="e.g. Karnataka" value={form.state} onChange={update} /></label>
+            <label>Country <span className="field-optional">(optional)</span><input name="country" maxLength={100} placeholder="e.g. India" value={form.country} onChange={update} /></label>
             <label>Pickup area <span className="field-optional">(optional)</span><input name="address" maxLength={200} placeholder="Neighbourhood, not a full address" value={form.address} onChange={update} /></label>
+            <div className="rl-location-coordinates field-wide">
+              <label>Latitude <input name="latitude" type="number" min="-90" max="90" step="any" required={Boolean(form.latitude || form.longitude)} value={form.latitude} onChange={update} /></label>
+              <label>Longitude <input name="longitude" type="number" min="-180" max="180" step="any" required={Boolean(form.latitude || form.longitude)} value={form.longitude} onChange={update} /></label>
+            </div>
           </div>
         </section>
 

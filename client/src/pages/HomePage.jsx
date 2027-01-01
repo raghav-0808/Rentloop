@@ -10,12 +10,14 @@ import {
   CircleDollarSign,
   Compass,
   Leaf,
+  Locate,
   MapPin,
   PackageCheck,
   Search,
   ShieldCheck,
   Sparkles,
   Wrench,
+  X,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import ProductCard from "../components/products/ProductCard.jsx";
@@ -23,6 +25,9 @@ import { EmptyView, ErrorView } from "../components/common/StateViews.jsx";
 import { categories, categoryImages } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useSelectedLocation } from "../context/LocationContext.jsx";
+import { useCurrentLocation } from "../hooks/useCurrentLocation.js";
+import { formatLocation } from "../services/location.js";
 
 const visualItems = [
   { name: "Make room for the moment", category: "CAMERAS & CREATIVE", image: categoryImages.camera, className: "hero-image-main" },
@@ -56,7 +61,9 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [city, setCity] = useState("");
+  const { selectedLocation, setSelectedLocation, clearSelectedLocation } = useSelectedLocation();
+  const { detect, loading: locating, error: locationError, clearError: clearLocationError } = useCurrentLocation();
+  const [city, setCity] = useState(selectedLocation?.city || "");
   const [category, setCategory] = useState("");
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -100,6 +107,23 @@ export default function HomePage() {
     navigate(`/explore${params.size ? `?${params}` : ""}`);
   }
 
+  async function handleUseCurrentLocation() {
+    const location = await detect();
+    if (!location) return;
+    setCity(location.city);
+    setSelectedLocation(location);
+  }
+
+  function updateCity(value) {
+    setCity(value);
+    clearLocationError();
+    setSelectedLocation((current) => {
+      const nextCity = value.trim();
+      if (!nextCity) return null;
+      return current?.city === nextCity ? current : { city: nextCity };
+    });
+  }
+
   return (
     <>
       <section className="rl-hero">
@@ -138,10 +162,22 @@ export default function HomePage() {
             <Search size={18} />
             <span><small>WHAT ARE YOU LOOKING FOR?</small><input aria-label="What are you looking for?" placeholder="Camera, bike, camping gear…" value={search} onChange={(event) => setSearch(event.target.value)} /></span>
           </label>
-          <label className="rl-search-field">
+          <div className="rl-search-field rl-location-search-field">
             <MapPin size={18} />
-            <span><small>YOUR LOCATION</small><input aria-label="City or location" placeholder="City or neighbourhood" value={city} onChange={(event) => setCity(event.target.value)} /></span>
-          </label>
+            <span>
+              <label htmlFor="home-location"><small>YOUR LOCATION</small></label>
+              <input id="home-location" aria-label="City or location" maxLength={100} placeholder="City or neighbourhood" value={city} onChange={(event) => updateCity(event.target.value)} />
+              <span className="rl-location-tools">
+                <button className="rl-location-detect" type="button" onClick={handleUseCurrentLocation} disabled={locating}>
+                  <Locate size={14} /> {locating ? "Finding you…" : "Use Current Location"}
+                </button>
+                {city && <button className="rl-location-clear" type="button" aria-label="Clear selected location" onClick={() => { setCity(""); clearSelectedLocation(); clearLocationError(); }}><X size={13} /> Clear</button>}
+              </span>
+              {locationError && <small className="rl-location-message rl-location-error" role="alert">{locationError}</small>}
+              {selectedLocation && <small className="rl-location-message" role="status">Selected: {formatLocation(selectedLocation)}</small>}
+              <small className="rl-location-attribution">Reverse geocoding by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></small>
+            </span>
+          </div>
           <label className="rl-search-field rl-search-category">
             <Compass size={18} />
             <span><small>CATEGORY</small><select aria-label="Choose a category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">Everything</option>{categories.map((item) => <option key={item.value} value={item.value}>{item.name}</option>)}</select></span>

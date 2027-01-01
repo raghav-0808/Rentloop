@@ -34,7 +34,7 @@ The root backend test command is fast unit/API validation; the separate integrat
 
 ## Required deployment values
 
-**Render API:** `MONGODB_URI`, generated `JWT_SECRET`, exact `CLIENT_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. `NODE_ENV=production` and `PLATFORM_FEE_RATE=0.1` are set in the Render Blueprint; Render supplies `PORT`. `COOKIE_DOMAIN` is optional and should normally remain unset.
+**Render API:** `MONGODB_URI`, generated `JWT_SECRET`, exact `CLIENT_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `NOMINATIM_CONTACT_EMAIL`. `NODE_ENV=production` and `PLATFORM_FEE_RATE=0.1` are set in the Render Blueprint; Render supplies `PORT`. `COOKIE_DOMAIN` is optional and should normally remain unset.
 
 **Vercel client:** `VITE_API_URL=https://<api-custom-domain>/api` and, if changed from the default, `VITE_PLATFORM_FEE_RATE` matching the server's fee rate. Vite embeds these non-secret values into the client build.
 

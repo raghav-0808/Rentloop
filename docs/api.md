@@ -9,6 +9,7 @@ Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with cr
 | Method | Path | Access |
 | --- | --- | --- |
 | GET | `/health` | Public |
+| GET | `/locations/reverse?latitude=<lat>&longitude=<lon>` | Public; rate limited |
 | POST | `/auth/register`, `/auth/login` | Public; rate limited |
 | POST | `/auth/logout` | Public |
 | GET | `/auth/me` | Signed in |
@@ -39,6 +40,12 @@ Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with cr
 Changing dispute status or resolution notifies both booking participants.
 
 Pagination is available with `?page=1&limit=20`; the maximum limit is 100. Product listing filters include `city`, `category`, `condition`, `minPrice`, `maxPrice`, and `search`. Product sorting accepts `sort=newest`, `sort=price_asc`, `sort=price_desc`, or `sort=popular` (ordered by review count, then recency).
+
+## Locations
+
+Call `GET /locations/reverse?latitude=12.9716&longitude=77.5946` after an explicit user location action. It validates WGS84 latitude/longitude ranges and returns `data.location` with `city`, `state`, `country`, `latitude`, and `longitude`. Reverse lookup uses OpenStreetMap Nominatim; the API caches nearby coordinates for 24 hours, coalesces concurrent requests, and serializes provider requests to at most one per second per server process. Configure `NOMINATIM_CONTACT_EMAIL` with a monitored contact address for the identifying User-Agent and Nominatim email parameter. No API key is used.
+
+Listing create/update accepts optional `state`, `country`, `latitude`, and `longitude` alongside the existing required `city`. Coordinates must be supplied together and within range. Existing listings without coordinates remain valid and searchable. Coordinates are excluded from public product list/detail responses and can only be read through the authenticated owner's listing-detail endpoint.
 
 ## Booking rules
 

@@ -15,6 +15,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useFavourites } from "../context/FavouritesContext.jsx";
 import { ErrorView, LoadingView } from "../components/common/StateViews.jsx";
 import api, { getApiError } from "../services/api.js";
+import { formatLocation } from "../services/location.js";
 
 const platformFeeRate = Number.isFinite(Number(import.meta.env.VITE_PLATFORM_FEE_RATE))
   ? Number(import.meta.env.VITE_PLATFORM_FEE_RATE)
@@ -187,7 +188,7 @@ export default function ProductPage() {
               <div className="rl-product-copy-top"><span className="rl-eyebrow">{product.category}</span><button className={`rl-save-inline ${has(productId) ? "is-active" : ""}`} type="button" onClick={handleFavourite} disabled={savingFavourite}><Heart size={16} fill={has(productId) ? "currentColor" : "none"} /> {has(productId) ? "Saved" : "Save"}</button></div>
               {favouriteError && <p className="rl-inline-error" role="alert">{favouriteError}</p>}
               <h1>{product.title}</h1>
-              <div className="rl-detail-meta"><span><MapPin size={15} /> {product.city}</span><span className="rl-condition">{product.condition?.replaceAll("_", " ")}</span><span className={`rl-availability ${product.isAvailable ? "" : "is-unavailable"}`}><i /> {product.isAvailable ? "Available" : "Currently unavailable"}</span></div>
+              <div className="rl-detail-meta"><span><MapPin size={15} /> {formatLocation(product)}</span><span className="rl-condition">{product.condition?.replaceAll("_", " ")}</span><span className={`rl-availability ${product.isAvailable ? "" : "is-unavailable"}`}><i /> {product.isAvailable ? "Available" : "Currently unavailable"}</span></div>
               <p className="rl-product-description">{product.description}</p>
               {product.specifications && Object.keys(product.specifications).length > 0 && (
                 <div className="rl-specifications"><h2>Good to know</h2><div>{Object.entries(product.specifications).map(([key, value]) => <span key={key}><Check size={14} /><strong>{key}:</strong> {value}</span>)}</div></div>

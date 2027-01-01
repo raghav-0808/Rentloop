@@ -22,6 +22,28 @@ test("productQueryRules accepts valid minPrice and maxPrice bounds", async () =>
   assert.equal(result.isEmpty(), true);
 });
 
+test("productRules validates location coordinate pairs and ranges", async () => {
+  const base = {
+    title: "Location test item",
+    description: "A sufficiently detailed description for this listing.",
+    category: "Cameras",
+    condition: "good",
+    city: "Bengaluru",
+    dailyPrice: 500,
+  };
+  const valid = await runRules(productRules, {
+    body: { ...base, state: "Karnataka", country: "India", latitude: "12.97", longitude: "77.59" },
+  });
+  const partial = await runRules(productRules, { body: { ...base, latitude: "12.97" } });
+  const outOfRange = await runRules(productRules, {
+    body: { ...base, latitude: "91", longitude: "77.59" },
+  });
+
+  assert.equal(valid.isEmpty(), true);
+  assert.equal(partial.isEmpty(), false);
+  assert.equal(outOfRange.isEmpty(), false);
+});
+
 test("productRules rejects excessive specifications count", async () => {
   const specifications = Object.fromEntries(Array.from({ length: 31 }, (_, idx) => [`k${idx}`, "v"]));
   const result = await runRules(productRules, {

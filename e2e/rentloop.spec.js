@@ -30,9 +30,111 @@ function formatDate(value) {
   });
 }
 
+async function stubGeolocation(page, initialMode = "success") {
+  await page.addInitScript((mode) => {
+    window.__rentLoopGeolocationMode = mode;
+    window.__rentLoopGeolocationCalls = 0;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success, error) {
+          window.__rentLoopGeolocationCalls += 1;
+          const currentMode = window.__rentLoopGeolocationMode;
+          if (currentMode === "success") {
+            success({ coords: { latitude: 12.9716, longitude: 77.5946 }, timestamp: Date.now() });
+            return;
+          }
+          const codes = { denied: 1, unavailable: 2, timeout: 3 };
+          error({ code: codes[currentMode] || 2 });
+        },
+      },
+    });
+  }, initialMode);
+}
+
 test.beforeEach(async ({ page }) => {
   unexpectedPageErrors.length = 0;
   page.on("pageerror", (error) => unexpectedPageErrors.push(error.message));
+});
+
+test("current location, manual selection, clearing, and page navigation", async ({ page }) => {
+  await stubGeolocation(page);
+  let reverseRequests = 0;
+  await page.route("**/api/locations/reverse*", async (route) => {
+    reverseRequests += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        data: {
+          location: {
+            city: "Bengaluru",
+            state: "Karnataka",
+            country: "India",
+            latitude: 12.9716,
+            longitude: 77.5946,
+          },
+        },
+      }),
+    });
+  });
+
+  await page.goto("/");
+  expect(await page.evaluate(() => window.__rentLoopGeolocationCalls)).toBe(0);
+  await page.getByRole("button", { name: "Use Current Location" }).click();
+  await expect(page.getByRole("status").getByText("Selected: Bengaluru, Karnataka, India")).toBeVisible();
+  await expect(page.getByLabel("City or location")).toHaveValue("Bengaluru");
+  await expect(page.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
+  expect(reverseRequests).toBe(1);
+
+  await page.locator(".rl-search-panel > button[type='submit']").click();
+  await expect(page).toHaveURL(/\/explore\?city=Bengaluru/);
+  await expect(page.getByLabel("Filter by city")).toHaveValue("Bengaluru");
+  await page.getByRole("link", { name: "RentLoop home" }).click();
+  await expect(page.getByLabel("City or location")).toHaveValue("Bengaluru");
+
+  await page.getByLabel("City or location").fill("Mysuru");
+  await page.locator(".rl-search-panel > button[type='submit']").click();
+  await expect(page).toHaveURL(/\/explore\?city=Mysuru/);
+  await page.getByRole("link", { name: "RentLoop home" }).click();
+  await expect(page.getByLabel("City or location")).toHaveValue("Mysuru");
+  await page.getByRole("button", { name: "Clear selected location" }).click();
+  await expect(page.getByLabel("City or location")).toHaveValue("");
+  expect(unexpectedPageErrors).toEqual([]);
+});
+
+test("location detection reports permission, availability, timeout, unsupported, and geocoding errors", async ({ page }) => {
+  await stubGeolocation(page, "denied");
+  await page.route("**/api/locations/reverse*", (route) => route.fulfill({
+    status: 503,
+    contentType: "application/json",
+    body: JSON.stringify({ success: false, message: "Location lookup is temporarily unavailable." }),
+  }));
+  await page.goto("/");
+
+  const detectButton = page.getByRole("button", { name: "Use Current Location" });
+  await detectButton.click();
+  await expect(page.getByRole("alert")).toContainText("permission was denied");
+
+  await page.evaluate(() => { window.__rentLoopGeolocationMode = "unavailable"; });
+  await detectButton.click();
+  await expect(page.getByRole("alert")).toContainText("location is unavailable");
+
+  await page.evaluate(() => { window.__rentLoopGeolocationMode = "timeout"; });
+  await detectButton.click();
+  await expect(page.getByRole("alert")).toContainText("timed out");
+
+  await page.evaluate(() => { window.__rentLoopGeolocationMode = "success"; });
+  await detectButton.click();
+  await expect(page.getByRole("alert")).toContainText("Location lookup is temporarily unavailable.");
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: undefined });
+  });
+  await detectButton.click();
+  await expect(page.getByRole("alert")).toContainText("does not support location");
+  expect(unexpectedPageErrors).toEqual([]);
 });
 
 test("registration, session restoration, profile/password changes, login and role protection", async ({ page }) => {
@@ -148,18 +250,28 @@ test("renter search, wishlist, booking approval/cancellation, return, review and
     await renterBooking.getByRole("button", { name: "Cancel request" }).click();
     await expect(renterBooking.getByText("cancelled", { exact: false })).toBeVisible();
 
+    const activeStartLabel = formatDate(dateOffset(-1));
     await page.goto("/rentals");
-    const activeRental = page.locator(".rl-booking-card").filter({ hasText: "Cordless Drill Set" });
+    const activeRental = page.locator(".rl-booking-card")
+      .filter({ hasText: "Cordless Drill Set" })
+      .filter({ hasText: activeStartLabel });
     await activeRental.getByRole("button", { name: "Request return" }).click();
     await expect(activeRental.getByText("return requested", { exact: false })).toBeVisible();
     await ownerPage.goto("/requests");
-    const ownerActiveRental = ownerPage.locator(".rl-booking-card").filter({ hasText: "Cordless Drill Set" });
+    const ownerActiveRental = ownerPage.locator(".rl-booking-card")
+      .filter({ hasText: "Cordless Drill Set" })
+      .filter({ hasText: activeStartLabel });
     await ownerActiveRental.getByRole("button", { name: "Confirm return" }).click();
     await expect(ownerActiveRental.getByText("completed", { exact: false })).toBeVisible();
     await page.goto("/rentals");
-    await expect(page.locator(".rl-booking-card").filter({ hasText: "Cordless Drill Set" }).getByText("completed", { exact: false })).toBeVisible();
+    const completedRental = page.locator(".rl-booking-card")
+      .filter({ hasText: "Cordless Drill Set" })
+      .filter({ hasText: activeStartLabel });
+    await expect(completedRental.getByText("completed", { exact: false })).toBeVisible();
 
-    const reviewBooking = page.locator(".rl-booking-card").filter({ hasText: "Two-Person Camping Tent" });
+    const reviewBooking = page.locator(".rl-booking-card")
+      .filter({ hasText: "Two-Person Camping Tent" })
+      .filter({ hasText: formatDate(dateOffset(-12)) });
     const reviewUrl = await reviewBooking.locator(".rl-booking-item a").first().getAttribute("href");
     expect(reviewUrl).toBeTruthy();
     await reviewBooking.getByRole("button", { name: "Leave a review" }).click();
@@ -179,7 +291,7 @@ test("renter search, wishlist, booking approval/cancellation, return, review and
     await expect(page.locator(".rl-notification.is-unread")).toHaveCount(0);
 
     await page.goto(reviewUrl);
-    await expect(page.getByText("A useful, smooth end-to-end rental.")).toBeVisible();
+    await expect(page.getByText("A useful, smooth end-to-end rental.").first()).toBeVisible();
   } finally {
     await ownerPage.close();
   }
@@ -192,17 +304,42 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
   const listingTitle = `E2E listing ${Date.now()}`;
   const editedTitle = `${listingTitle} edited`;
   try {
+    await stubGeolocation(ownerPage);
+    await ownerPage.route("**/api/locations/reverse*", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        data: {
+          location: {
+            city: "Bengaluru",
+            state: "Karnataka",
+            country: "India",
+            latitude: 12.9716,
+            longitude: 77.5946,
+          },
+        },
+      }),
+    }));
     await signIn(ownerPage, ownerEmail);
     await ownerPage.goto("/listings/new");
     await ownerPage.getByLabel("Listing title").fill(listingTitle);
     await ownerPage.getByLabel("Description").fill("A local end-to-end listing used to verify moderation.");
     await ownerPage.getByLabel("Category").selectOption("Electronics");
-    await ownerPage.getByLabel("City").fill("Bengaluru");
+    await ownerPage.getByRole("button", { name: "Detect My Location" }).click();
+    await expect(ownerPage.getByLabel("City")).toHaveValue("Bengaluru");
+    await expect(ownerPage.getByLabel("State / region (optional)")).toHaveValue("Karnataka");
+    await expect(ownerPage.getByLabel("Country (optional)")).toHaveValue("India");
+    await expect(ownerPage.getByLabel("Latitude")).toHaveValue("12.9716");
+    await expect(ownerPage.getByLabel("Longitude")).toHaveValue("77.5946");
     await ownerPage.getByLabel("Daily price").fill("250");
     await ownerPage.getByRole("button", { name: "Submit for review" }).click();
     await expect(ownerPage.getByText(listingTitle)).toBeVisible();
     const listingRow = ownerPage.locator(".owner-listing-row").filter({ hasText: listingTitle });
+    await expect(listingRow).toContainText("Bengaluru, Karnataka, India");
     await listingRow.getByRole("link", { name: "Edit listing" }).click();
+    await expect(ownerPage.getByLabel("Latitude")).toHaveValue("12.9716");
+    await expect(ownerPage.getByLabel("Longitude")).toHaveValue("77.5946");
     await ownerPage.getByLabel("Listing title").fill(editedTitle);
     await ownerPage.getByRole("button", { name: "Save changes" }).click();
     await expect(ownerPage.getByText(editedTitle)).toBeVisible();
@@ -304,6 +441,10 @@ test("mobile, tablet and desktop layouts have no horizontal overflow", async ({ 
     }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Use Current Location" })).toBeVisible();
+    const homeOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(homeOverflow, `homepage horizontal overflow at ${width}px`).toBe(false);
     if (width <= 900) {
       await page.getByRole("button", { name: "Open menu" }).click();
       await expect(page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Explore" })).toBeVisible();

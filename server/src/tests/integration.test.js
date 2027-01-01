@@ -250,6 +250,78 @@ test("database-backed Phase 3 API workflows use only the local test database", a
       assert.equal(availableAgain.status, 200);
     });
 
+    await t.test("listing locations are validated, private, and city search includes legacy listings", async () => {
+      const locationTitle = `Located item ${runId}`;
+      const createLocation = await withCookie(request(app).post("/api/products"), tokens.owner)
+        .send({
+          title: locationTitle,
+          description: "A listing with a reviewed city and private map coordinates.",
+          category: "Electronics",
+          condition: "good",
+          city: "Bengaluru",
+          state: "Karnataka",
+          country: "India",
+          latitude: 12.9716,
+          longitude: 77.5946,
+          dailyPrice: 500,
+        });
+      assert.equal(createLocation.status, 201);
+      const locationProductId = createLocation.body.data.product._id;
+      productIds.push(locationProductId);
+      assert.equal(Object.hasOwn(createLocation.body.data.product, "latitude"), false);
+      assert.equal(Object.hasOwn(createLocation.body.data.product, "longitude"), false);
+
+      const savedLocation = await Product.findById(locationProductId).select("+latitude +longitude");
+      assert.equal(savedLocation.city, "Bengaluru");
+      assert.equal(savedLocation.state, "Karnataka");
+      assert.equal(savedLocation.country, "India");
+      assert.equal(savedLocation.latitude, 12.9716);
+      assert.equal(savedLocation.longitude, 77.5946);
+
+      const ownerListing = await withCookie(request(app).get(`/api/products/my-listings/${locationProductId}`), tokens.owner);
+      assert.equal(ownerListing.status, 200);
+      assert.equal(ownerListing.body.data.product.latitude, 12.9716);
+      assert.equal(ownerListing.body.data.product.longitude, 77.5946);
+
+      const partialCoordinates = await withCookie(request(app).post("/api/products"), tokens.owner)
+        .send({
+          title: `Partial location ${runId}`,
+          description: "An invalid listing with only one coordinate.",
+          category: "Electronics",
+          condition: "good",
+          city: "Bengaluru",
+          latitude: 12.97,
+          dailyPrice: 500,
+        });
+      assert.equal(partialCoordinates.status, 400);
+
+      const outOfRangeCoordinates = await withCookie(request(app).post("/api/products"), tokens.owner)
+        .send({
+          title: `Out of range location ${runId}`,
+          description: "An invalid listing with a coordinate outside the globe.",
+          category: "Electronics",
+          condition: "good",
+          city: "Bengaluru",
+          latitude: 91,
+          longitude: 77,
+          dailyPrice: 500,
+        });
+      assert.equal(outOfRangeCoordinates.status, 400);
+
+      savedLocation.status = "approved";
+      savedLocation.isAvailable = true;
+      await savedLocation.save();
+      const cityResults = await request(app).get("/api/products?city=bengaluru");
+      assert.equal(cityResults.status, 200);
+      assert.ok(cityResults.body.data.items.some((item) => item._id === locationProductId));
+      assert.ok(cityResults.body.data.items.some((item) => item._id === reviewProduct.id));
+      assert.ok(cityResults.body.data.items.every((item) => !Object.hasOwn(item, "latitude") && !Object.hasOwn(item, "longitude")));
+
+      const popularResults = await request(app).get("/api/products?city=Bengaluru&sort=popular");
+      assert.equal(popularResults.status, 200);
+      assert.ok(popularResults.body.data.items.every((item) => !Object.hasOwn(item, "latitude") && !Object.hasOwn(item, "longitude")));
+    });
+
     await t.test("admin routes are role protected and perform moderation and dispute resolution", async () => {
       const denied = await withCookie(request(app).get("/api/admin/dashboard"), tokens.renter);
       assert.equal(denied.status, 403);

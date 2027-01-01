@@ -22,5 +22,7 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: NOMINATIM_CONTACT_EMAIL
+        sync: false
       - key: PLATFORM_FEE_RATE
         value: "0.1"

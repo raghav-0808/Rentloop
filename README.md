@@ -39,6 +39,7 @@ Deployment configuration is checked in but does not deploy automatically:
 - **Render:** review `render.yaml` before creating the service. Auto-deploy is disabled. The starter web service installs only `server/`, starts the API, and uses `/api/health` for health checks. Render provides `PORT`; the API listens on it.
 - **MongoDB Atlas:** create a production cluster and least-privilege database user. Set `MONGODB_URI` in Render to the Atlas replica-set connection URI. Restrict Atlas network access to the Render service's known outbound IPs where available; do not use unrestricted network access as a permanent configuration. Booking and dispute transactions require a replica set.
 - **Cloudinary:** set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in Render only. Uploads return `503` until all three are configured.
+- **Location lookup:** the backend proxies OpenStreetMap Nominatim reverse geocoding, caches results, and throttles requests to one per second per process. Set `NOMINATIM_CONTACT_EMAIL` to a monitored contact address before production use. No frontend API key is needed; show OpenStreetMap attribution and do not add autocomplete or bulk geocoding to the public Nominatim service.
 - **Cookie domain:** use custom frontend and API domains under the same registrable domain, such as `rentloop.example` and `api.rentloop.example`. The production cookie is `Secure`, `HttpOnly`, and `SameSite=Lax`; the production API also rejects unsafe browser requests whose `Origin`/`Referer` does not match `CLIENT_URL`. Vercel/Render default hostnames are different sites and will not support this cookie setup. Do not set a broad `COOKIE_DOMAIN` unless sharing the cookie with additional trusted subdomains is required.
 
 Set these Render environment variables in the dashboard; values marked secret must never be committed:
@@ -52,6 +53,7 @@ Set these Render environment variables in the dashboard; values marked secret mu
 | `CLOUDINARY_CLOUD_NAME` | Yes for image upload | Cloudinary account value. |
 | `CLOUDINARY_API_KEY` | Yes for image upload | Cloudinary credential; keep on Render only. |
 | `CLOUDINARY_API_SECRET` | Yes for image upload, secret | Keep on Render only. |
+| `NOMINATIM_CONTACT_EMAIL` | Recommended for location lookup | Monitored contact address used to identify the application to Nominatim. |
 | `PLATFORM_FEE_RATE` | Optional | Defaults to `0.1`; keep aligned with the frontend build-time `VITE_PLATFORM_FEE_RATE`. |
 | `PORT` | Render-managed | Do not hardcode; Render injects it. |
 

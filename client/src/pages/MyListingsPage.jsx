@@ -3,6 +3,7 @@ import { ArrowUpRight, Box, CircleDashed, Plus, RefreshCw, Store, Trash2 } from 
 import { Link, useLocation } from "react-router-dom";
 import { formatPrice, imageForProduct } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
+import { formatLocation } from "../services/location.js";
 
 const statusCopy = {
   pending: "In review",
@@ -104,7 +105,7 @@ export default function MyListingsPage() {
               <div className="owner-product-main">
                 <span className="eyebrow">{product.category}</span>
                 <h3>{product.title}</h3>
-                <span className="owner-product-location">{product.city} · {formatPrice(product.dailyPrice)} / day</span>
+                <span className="owner-product-location">{formatLocation(product)} · {formatPrice(product.dailyPrice)} / day</span>
               </div>
               <span className={`status-pill status-${product.status}`}>{statusCopy[product.status] || product.status}</span>
               <div className="owner-row-actions">

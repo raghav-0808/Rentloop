@@ -8,7 +8,7 @@ import { getPagination, paginationMeta } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/regex.js";
 import { assertOwnedCloudinaryAssets, deleteCloudinaryAssets } from "../services/cloudinaryService.js";
 
-const editableFields = ["title", "description", "category", "brand", "condition", "images", "city", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"];
+const editableFields = ["title", "description", "category", "brand", "condition", "images", "city", "state", "country", "latitude", "longitude", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"];
 
 function cleanupWarnings(result) {
   if (!result.failedPublicIds.length) return [];
@@ -63,7 +63,7 @@ export const listProducts = asyncHandler(async (req, res) => {
         },
       },
       { $unwind: "$owner" },
-      { $project: { bookingRevision: 0, imageAssets: 0, reviewCounts: 0, popularity: 0 } },
+      { $project: { bookingRevision: 0, imageAssets: 0, latitude: 0, longitude: 0, reviewCounts: 0, popularity: 0 } },
     ])
     : Product.find(filter)
       .select("-bookingRevision")
@@ -90,7 +90,10 @@ export const createProduct = asyncHandler(async (req, res) => {
   const images = values.images || [];
   const imageAssets = assertOwnedCloudinaryAssets(req.body.imageAssets || [], req.user.id, images);
   const product = await Product.create({ ...values, images, imageAssets, owner: req.user.id, status: "pending" });
-  res.status(201).json({ success: true, message: "Listing submitted for review.", data: { product } });
+  const responseProduct = product.toObject();
+  delete responseProduct.latitude;
+  delete responseProduct.longitude;
+  res.status(201).json({ success: true, message: "Listing submitted for review.", data: { product: responseProduct } });
 });
 
 export const updateProduct = asyncHandler(async (req, res) => {
@@ -152,7 +155,8 @@ export const listMyProducts = asyncHandler(async (req, res) => {
 });
 
 export const getMyProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findOne({ _id: req.params.id, owner: req.user.id }).select("-bookingRevision +imageAssets");
+  const product = await Product.findOne({ _id: req.params.id, owner: req.user.id })
+    .select("-bookingRevision +imageAssets +latitude +longitude");
   if (!product) throw new ApiError(404, "Listing not found.");
   res.json({ success: true, data: { product } });
 });

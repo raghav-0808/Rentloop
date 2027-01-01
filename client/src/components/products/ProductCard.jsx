@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useFavourites } from "../../context/FavouritesContext.jsx";
 import { useState } from "react";
 import { getApiError } from "../../services/api.js";
+import { formatLocation } from "../../services/location.js";
 
 export default function ProductCard({ product, index = 0, rating, compact = false }) {
   const { user } = useAuth();
@@ -60,7 +61,7 @@ export default function ProductCard({ product, index = 0, rating, compact = fals
         <div className="rl-product-overline"><span>{product.category}</span><span>{product.condition?.replaceAll("_", " ")}</span></div>
         <Link className="rl-product-title" to={`/products/${product._id}`}><h3>{product.title}</h3></Link>
         <div className="rl-product-meta">
-          <span><MapPin size={14} /> {product.city}</span>
+          <span><MapPin size={14} /> {formatLocation(product)}</span>
           {rating?.count && <span><Star size={13} fill="currentColor" /> {rating.average.toFixed(1)} <small>({rating.count})</small></span>}
         </div>
         <div className="rl-product-price">
