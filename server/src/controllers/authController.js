@@ -4,15 +4,10 @@ import User from "../models/User.js";
 import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { createAuthCookieOptions } from "../utils/authCookieOptions.js";
 import { authenticateUser, createAuthToken, publicUserProjection, registerUser } from "../services/authService.js";
 
-const cookieOptions = {
-  httpOnly: true,
-  secure: env.nodeEnv === "production",
-  sameSite: "lax",
-  path: "/",
-  ...(env.cookieDomain ? { domain: env.cookieDomain } : {}),
-};
+const cookieOptions = createAuthCookieOptions(env);
 
 function setTokenCookie(res, token) {
   const { exp } = jwt.decode(token);

@@ -2,7 +2,7 @@
 
 Base URL: `http://localhost:5000/api`. `GET /` returns API discovery information. JSON responses use `{ "success": boolean, "data"?: object, "message"?: string }`. Lists include `data.items` and `data.pagination` (`page`, `limit`, `total`, `pages`). Errors have `success: false` and a `message`; validation errors additionally include `errors`.
 
-Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with credentials enabled. The server only accepts the configured `CLIENT_URL`.
+Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with credentials enabled. Production uses `SameSite=None; Secure` for split frontend/API origins; browsers that block third-party cookies may require same-site custom domains. The server only accepts the configured `CLIENT_URL`.
 
 ## Endpoints
 

@@ -30,7 +30,7 @@ The root backend test command is fast unit/API validation; the separate integrat
 - Express trusts one reverse proxy hop only in production so Render client IP forwarding can be used by rate limiting.
 - Existing protections include Helmet, exact-origin credentialed CORS, HTTP-only JWT cookies, request-size limits, rate limits, validated inputs, authorization checks, and upload MIME/signature/size limits.
 - `.gitignore` excludes local environment files while allowing `.env.example`. Do not put secrets into Vercel build variables, source, or this report.
-- Use custom Vercel and Render domains under the same registrable domain. The current production cookie is `Secure`, `HttpOnly`, and `SameSite=Lax`; the platform default `*.vercel.app` and `*.onrender.com` are different sites and will not support the current credentialed-cookie flow.
+- The production cookie is `Secure`, `HttpOnly`, and `SameSite=None` to support credentialed requests between Vercel and Render default hostnames. Browser third-party-cookie restrictions can still block this cross-site flow; custom frontend/API domains under the same registrable domain are more reliable.
 
 ## Required deployment values
 
@@ -38,14 +38,14 @@ The root backend test command is fast unit/API validation; the separate integrat
 
 **Vercel client:** `VITE_API_URL=https://<api-custom-domain>/api` and, if changed from the default, `VITE_PLATFORM_FEE_RATE` matching the server's fee rate. Vite embeds these non-secret values into the client build.
 
-See the deployment steps and same-site-domain requirement in [README.md](../README.md).
+See the deployment steps and cookie guidance in [README.md](../README.md).
 
 ## Known issues and launch blockers
 
 1. **No payment provider is integrated.** Booking amounts are estimates; no payment, deposit authorization/capture, refund, webhook, or reconciliation exists.
 2. **Cloudinary remains unconfigured and unverified.** Uploads intentionally return `503` until production credentials are set; run a real upload and deletion/cleanup test before enabling listings.
 3. **Atlas production setup and indexes are unverified.** Use a replica-set Atlas deployment, least-privilege database user, TLS, and restricted network access; verify all model indexes after first provisioning.
-4. **Production cookie flow requires custom same-site domains.** Validate login, refresh/session restoration, logout, and authenticated mutations from the actual Vercel origin to the Render API origin before launch.
+4. **Production cookie flow needs live verification.** Validate login, session restoration, logout, and authenticated mutations from the actual Vercel origin to the Render API origin. If browser third-party-cookie restrictions block the cookie, use custom same-site frontend/API domains.
 5. **Rate limiting uses in-memory storage.** It resets on process restart and is not shared across multiple Render instances; use a shared production store before horizontal scaling.
 6. **No email workflow exists.** SMTP sample settings are unused; account verification and transactional email are not available.
 7. **Live Socket.IO notifications are not implemented.** Notifications are API-backed, not real-time.
