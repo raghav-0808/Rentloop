@@ -14,6 +14,14 @@ const productSchema = new mongoose.Schema(
       required: true,
     },
     images: [{ type: String, trim: true, maxlength: 2048 }],
+    imageAssets: {
+      type: [{
+        url: { type: String, required: true, trim: true, maxlength: 2048 },
+        publicId: { type: String, required: true, trim: true, maxlength: 255 },
+      }],
+      default: [],
+      select: false,
+    },
     city: { type: String, required: true, trim: true, maxlength: 100, index: true },
     address: { type: String, trim: true, maxlength: 200 },
     dailyPrice: { type: Number, required: true, min: 1, max: 1_000_000 },

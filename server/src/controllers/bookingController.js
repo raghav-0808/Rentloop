@@ -1,5 +1,5 @@
 import Booking from "../models/Booking.js";
-import { createBooking, isBookingParticipant, updateBookingStatus } from "../services/bookingService.js";
+import { createBooking, isBookingParticipant, updateBookingReturnStatus, updateBookingStatus } from "../services/bookingService.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
@@ -46,4 +46,9 @@ export const getOne = asyncHandler(async (req, res) => {
 export const updateStatus = asyncHandler(async (req, res) => {
   const booking = await updateBookingStatus({ bookingId: req.params.id, user: req.user, status: req.body.bookingStatus });
   res.json({ success: true, message: "Booking status updated.", data: { booking } });
+});
+
+export const updateReturnStatus = asyncHandler(async (req, res) => {
+  const booking = await updateBookingReturnStatus({ bookingId: req.params.id, user: req.user, status: req.body.returnStatus });
+  res.json({ success: true, message: "Return status updated.", data: { booking } });
 });

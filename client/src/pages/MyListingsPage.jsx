@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Box, CircleDashed, Plus, RefreshCw, Store, Trash2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { formatPrice, imageForProduct } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
 
@@ -12,10 +12,13 @@ const statusCopy = {
 };
 
 export default function MyListingsPage() {
+  const location = useLocation();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState(location.state?.notice || "");
   const [deletingId, setDeletingId] = useState("");
+  const [availabilityId, setAvailabilityId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -39,12 +42,28 @@ export default function MyListingsPage() {
     setError("");
     setDeletingId(product._id);
     try {
-      await api.delete(`/products/${product._id}`);
+      const { data } = await api.delete(`/products/${product._id}`);
       setProducts((items) => items.filter((item) => item._id !== product._id));
+      setNotice(data.data.cleanupWarnings?.join(" ") || "");
     } catch (requestError) {
       setError(getApiError(requestError));
     } finally {
       setDeletingId("");
+    }
+  }
+
+  async function toggleAvailability(product) {
+    setError("");
+    setAvailabilityId(product._id);
+    try {
+      const { data } = await api.patch(`/products/${product._id}/availability`, {
+        isAvailable: product.isAvailable === false,
+      });
+      setProducts((items) => items.map((item) => item._id === product._id ? data.data.product : item));
+    } catch (requestError) {
+      setError(getApiError(requestError));
+    } finally {
+      setAvailabilityId("");
     }
   }
 
@@ -74,6 +93,7 @@ export default function MyListingsPage() {
       </div>
 
       {error && <div className="notice-card" role="alert">{error}</div>}
+      {notice && <div className="notice-card" role="status">{notice}</div>}
       {loading ? (
         <div className="owner-loading"><RefreshCw size={17} className="spin" /> Gathering your listings…</div>
       ) : products.length ? (
@@ -88,6 +108,15 @@ export default function MyListingsPage() {
               </div>
               <span className={`status-pill status-${product.status}`}>{statusCopy[product.status] || product.status}</span>
               <div className="owner-row-actions">
+                <button
+                  className="button button-outline button-small"
+                  type="button"
+                  aria-label={product.isAvailable === false ? `Make ${product.title} available` : `Pause ${product.title}`}
+                  disabled={availabilityId === product._id || deletingId === product._id}
+                  onClick={() => toggleAvailability(product)}
+                >
+                  {availabilityId === product._id ? "Saving…" : product.isAvailable === false ? "Make available" : "Pause"}
+                </button>
                 <Link className="button button-outline button-small" to={`/listings/${product._id}/edit`}>Edit listing</Link>
                 <button
                   className="icon-button"

@@ -25,6 +25,9 @@ export default function DisputesPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [detailError, setDetailError] = useState("");
+  const [detailLoadingId, setDetailLoadingId] = useState("");
+  const [viewingDispute, setViewingDispute] = useState(null);
 
   const loadDisputes = useCallback(async () => {
     setLoading(true);
@@ -86,6 +89,24 @@ export default function DisputesPage() {
     }
   }
 
+  async function toggleDisputeDetails(dispute) {
+    if (viewingDispute?._id === dispute._id) {
+      setViewingDispute(null);
+      setDetailError("");
+      return;
+    }
+    setDetailLoadingId(dispute._id);
+    setDetailError("");
+    try {
+      const { data } = await api.get(`/disputes/${dispute._id}`);
+      setViewingDispute(data.data.dispute);
+    } catch (requestError) {
+      setDetailError(getApiError(requestError));
+    } finally {
+      setDetailLoadingId("");
+    }
+  }
+
   return (
     <div className="rl-page">
       <div className="rl-container">
@@ -93,7 +114,7 @@ export default function DisputesPage() {
         <div className="rl-disputes-grid">
           <section className="rl-dispute-form-card">
             <div className="rl-section-heading"><div><span className="rl-eyebrow">OPEN A CASE</span><h2>Tell us what happened.</h2></div><AlertTriangle size={18} /></div>
-            <p className="rl-dispute-warning">Dispute submission requires a MongoDB replica set. Admin responses and resolutions are not available in this build.</p>
+            <p className="rl-dispute-warning">Dispute submission requires a MongoDB replica set. Admin responses and resolutions appear here when the case is reviewed.</p>
             <form className="rl-form" onSubmit={submitDispute}>
               <label>Related booking<select required value={form.booking} onChange={(event) => setForm((value) => ({ ...value, booking: event.target.value }))}><option value="">Choose a booking</option>{eligibleBookings.map((booking) => <option value={booking._id} key={booking._id}>{booking.product?.title || "Rental"} · {formatDate(booking.startDate)} · {booking.bookingStatus}</option>)}</select></label>
               <label>Reason<select value={form.reason} onChange={(event) => setForm((value) => ({ ...value, reason: event.target.value }))}>{reasons.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
@@ -107,7 +128,8 @@ export default function DisputesPage() {
           </section>
           <section className="rl-dispute-list-card">
             <div className="rl-section-heading"><div><span className="rl-eyebrow">YOUR RECORDS</span><h2>Reported issues</h2></div><button className="rl-button rl-button-quiet rl-button-small" type="button" onClick={loadDisputes}>Refresh</button></div>
-            {loading ? <LoadingView label="Loading disputes…" /> : error ? <ErrorView message={error} onRetry={loadDisputes} /> : disputes.length ? <div className="rl-dispute-list">{disputes.map((dispute) => <article className="rl-dispute-item" key={dispute._id}><div className="rl-dispute-item-top"><span className="rl-eyebrow">{reasons.find(([value]) => value === dispute.reason)?.[1] || dispute.reason}</span><StatusBadge status={dispute.status} /></div><p>{dispute.description}</p><small>Booking {String(dispute.booking?._id || dispute.booking).slice(-8)} · {formatDate(dispute.createdAt)}</small>{dispute.adminResponse && <div className="rl-dispute-response"><strong>Admin response</strong><p>{dispute.adminResponse}</p></div>}{dispute.resolution && <div className="rl-dispute-response"><strong>Resolution</strong><p>{dispute.resolution}</p></div>}</article>)}</div> : <EmptyView title="No issues on record." message="If a booking needs attention, you can document it here." />}
+            {detailError && <p className="rl-form-error" role="alert">{detailError}</p>}
+            {loading ? <LoadingView label="Loading disputes…" /> : error ? <ErrorView message={error} onRetry={loadDisputes} /> : disputes.length ? <div className="rl-dispute-list">{disputes.map((dispute) => <article className="rl-dispute-item" key={dispute._id}><div className="rl-dispute-item-top"><span className="rl-eyebrow">{reasons.find(([value]) => value === dispute.reason)?.[1] || dispute.reason}</span><StatusBadge status={dispute.status} /></div><p>{dispute.description}</p><small>Booking {String(dispute.booking?._id || dispute.booking).slice(-8)} · {formatDate(dispute.createdAt)}</small><button className="rl-button rl-button-quiet rl-button-small rl-dispute-details-toggle" type="button" disabled={detailLoadingId === dispute._id} onClick={() => toggleDisputeDetails(dispute)}>{detailLoadingId === dispute._id ? "Loading…" : viewingDispute?._id === dispute._id ? "Hide details" : "View details"}</button>{viewingDispute?._id === dispute._id && <div className="rl-dispute-response"><strong>Dispute details</strong><p>Booking status: {viewingDispute.booking?.bookingStatus || "Unavailable"}</p>{viewingDispute.evidenceImages?.length > 0 && <div><strong>Evidence</strong>{viewingDispute.evidenceImages.map((url) => <a className="rl-dispute-evidence" href={url} target="_blank" rel="noreferrer" key={url}>{url}</a>)}</div>}{viewingDispute.adminResponse && <div><strong>Admin response</strong><p>{viewingDispute.adminResponse}</p></div>}{viewingDispute.resolution && <div><strong>Resolution</strong><p>{viewingDispute.resolution}</p></div>}</div>}{dispute.adminResponse && viewingDispute?._id !== dispute._id && <div className="rl-dispute-response"><strong>Admin response</strong><p>{dispute.adminResponse}</p></div>}{dispute.resolution && viewingDispute?._id !== dispute._id && <div className="rl-dispute-response"><strong>Resolution</strong><p>{dispute.resolution}</p></div>}</article>)}</div> : <EmptyView title="No issues on record." message="If a booking needs attention, you can document it here." />}
           </section>
         </div>
       </div>

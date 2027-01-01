@@ -10,7 +10,7 @@ const blockingStatuses = ["confirmed", "active"];
 const BOOKING_TRANSITIONS = Object.freeze({
   pending: { owner: ["confirmed", "rejected"], renter: ["cancelled"] },
   confirmed: { owner: ["active"], renter: ["cancelled"] },
-  active: { owner: ["completed"], renter: [] },
+  active: { owner: [], renter: [] },
 });
 
 export function isBookingParticipant(booking, userId) {
@@ -27,6 +27,16 @@ export function getAllowedBookingTransitions(booking, userId) {
     ...(isOwner ? rules.owner : []),
     ...(isRenter ? rules.renter : []),
   ];
+}
+
+export function getAllowedReturnTransitions(booking, userId) {
+  if (booking.bookingStatus !== "active") return [];
+  const isOwner = String(booking.owner?._id ?? booking.owner) === String(userId);
+  const isRenter = String(booking.renter?._id ?? booking.renter) === String(userId);
+  const returnStatus = booking.returnStatus || "not_started";
+  if (isRenter && returnStatus === "not_started") return ["return_requested"];
+  if (isOwner && returnStatus === "return_requested") return ["returned"];
+  return [];
 }
 
 function money(value) {
@@ -151,7 +161,6 @@ export async function updateBookingStatus({ bookingId, user, status }) {
         }
       }
       booking.bookingStatus = status;
-      if (status === "completed") booking.returnStatus = "returned";
       await booking.save({ session });
       const recipient = String(booking.owner) === String(user.id) ? booking.renter : booking.owner;
       await Notification.create(
@@ -159,6 +168,42 @@ export async function updateBookingStatus({ bookingId, user, status }) {
           recipient,
           title: "Booking updated",
           message: `The booking status is now ${booking.bookingStatus}.`,
+          type: "booking",
+          relatedId: booking.id,
+        }],
+        { session },
+      );
+      updated = booking;
+    }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });
+  } finally {
+    await session.endSession();
+  }
+  return updated;
+}
+
+export async function updateBookingReturnStatus({ bookingId, user, status }) {
+  const session = await Booking.startSession();
+  let updated;
+  try {
+    await session.withTransaction(async () => {
+      const booking = await Booking.findById(bookingId).session(session);
+      if (!booking) throw new ApiError(404, "Booking not found.");
+
+      const allowed = getAllowedReturnTransitions(booking, user.id);
+      if (!allowed.includes(status)) throw new ApiError(403, "This return status change is not allowed.");
+
+      booking.returnStatus = status;
+      if (status === "returned") booking.bookingStatus = "completed";
+      await booking.save({ session });
+
+      const recipient = status === "return_requested" ? booking.owner : booking.renter;
+      await Notification.create(
+        [{
+          recipient,
+          title: status === "return_requested" ? "Return requested" : "Return confirmed",
+          message: status === "return_requested"
+            ? "The renter has requested to return the item."
+            : "The owner has confirmed the returned item.",
           type: "booking",
           relatedId: booking.id,
         }],

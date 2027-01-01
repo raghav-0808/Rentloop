@@ -32,7 +32,7 @@ export default function App() {
           <Route path="disputes" element={<ProtectedRoute><DisputesPage /></ProtectedRoute>} />
           <Route path="wishlist" element={<ProtectedRoute><WishlistPage /></ProtectedRoute>} />
           <Route path="notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
-          <Route path="admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+          <Route path="admin" element={<ProtectedRoute roles={["admin"]}><AdminPage /></ProtectedRoute>} />
           <Route path="my-listings" element={<ProtectedRoute><MyListingsPage /></ProtectedRoute>} />
           <Route path="listings/new" element={<ProtectedRoute><ListingFormPage /></ProtectedRoute>} />
           <Route path="listings/:productId/edit" element={<ProtectedRoute><ListingFormPage /></ProtectedRoute>} />

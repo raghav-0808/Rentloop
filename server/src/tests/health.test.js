@@ -36,6 +36,14 @@ test("registration rejects invalid input before reaching persistence", async () 
   assert.ok(response.body.errors.length > 0);
 });
 
+test("session restoration is not blocked by the credential rate limit", async () => {
+  const responses = await Promise.all(
+    Array.from({ length: 31 }, () => request(app).get("/api/auth/me")),
+  );
+
+  assert.ok(responses.every((response) => response.status === 401));
+});
+
 test("product filters reject invalid numeric bounds", async () => {
   const response = await request(app).get("/api/products?minPrice=invalid");
   assert.equal(response.status, 400);

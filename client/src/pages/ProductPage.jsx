@@ -41,6 +41,7 @@ export default function ProductPage() {
   const [product, setProduct] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [reviewCount, setReviewCount] = useState(0);
+  const [reviewSummary, setReviewSummary] = useState({ averageRating: 0, totalReviews: 0 });
   const [reviewPage, setReviewPage] = useState(1);
   const [reviewPages, setReviewPages] = useState(1);
   const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
@@ -62,6 +63,7 @@ export default function ProductPage() {
     setProduct(null);
     setReviews([]);
     setReviewCount(0);
+    setReviewSummary({ averageRating: 0, totalReviews: 0 });
     setReviewPage(1);
     setReviewPages(1);
     setReviewError("");
@@ -73,6 +75,7 @@ export default function ProductPage() {
       setProduct(productResponse.data.data.product);
       setReviews(reviewsResponse.data.data.items);
       setReviewCount(reviewsResponse.data.data.pagination.total);
+      setReviewSummary(reviewsResponse.data.data.summary);
       setReviewPage(1);
       setReviewPages(reviewsResponse.data.data.pagination.pages);
       setSelectedImage(0);
@@ -143,7 +146,7 @@ export default function ProductPage() {
     }
     setSavingFavourite(true);
     try {
-      await toggle(productId);
+      await toggle(productId, product);
     } catch (requestError) {
       setFavouriteError(getApiError(requestError));
     } finally {
@@ -194,8 +197,8 @@ export default function ProductPage() {
                 <span><small>SHARED BY</small><strong>{product.owner?.name || "A RentLoop neighbour"}</strong></span>
               </div>
             </div>
-            <section className="rl-reviews-section">
-              <div className="rl-reviews-heading"><div><span className="rl-eyebrow">FROM THE COMMUNITY</span><h2>Rental reviews <span>{reviewCount}</span></h2></div>{reviewCount > 5 && <Link className="rl-text-link" to={`/products/${productId}#reviews`}>View all</Link>}</div>
+            <section className="rl-reviews-section" id="reviews">
+              <div className="rl-reviews-heading"><div><span className="rl-eyebrow">FROM THE COMMUNITY</span><h2>Rental reviews <span>{reviewCount}</span></h2>{reviewCount > 0 && <p className="rl-muted-copy"><Star size={14} /> {reviewSummary.averageRating.toFixed(1)} average rating</p>}</div>{reviewCount > 5 && <Link className="rl-text-link" to={`/products/${productId}#reviews`}>View all</Link>}</div>
               {reviewError && <p className="rl-inline-error" role="alert">{reviewError}</p>}
               {reviews.length ? (
                 <div className="rl-review-list">{reviews.map((review) => <article className="rl-review-card" key={review._id}><div className="rl-review-heading"><span className="rl-owner-avatar">{review.reviewer?.name?.slice(0, 1)?.toUpperCase() || "R"}</span><div><strong>{review.reviewer?.name || "RentLoop member"}</strong><small>{new Date(review.createdAt).toLocaleDateString()}</small></div><span className="rl-review-rating"><Star size={13} fill="currentColor" /> {review.rating}.0</span></div><p>{review.comment || "A completed rental, shared with care."}</p></article>)}</div>

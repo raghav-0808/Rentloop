@@ -7,10 +7,12 @@ import {
   listProducts,
   listUsers,
   setUserStatus,
+  updateDispute,
   updateProductStatus,
 } from "../controllers/adminController.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
+import { adminDisputeUpdateRules } from "../validators/adminValidators.js";
 
 const router = Router();
 router.use(authenticate, authorize("admin"));
@@ -33,5 +35,6 @@ router.patch(
 );
 router.get("/bookings", listBookings);
 router.get("/disputes", listDisputes);
+router.patch("/disputes/:id", adminDisputeUpdateRules, validate, updateDispute);
 
 export default router;

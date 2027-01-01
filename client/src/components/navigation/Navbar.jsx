@@ -34,10 +34,10 @@ export default function Navbar() {
       setNotificationError("");
       return undefined;
     }
-    api.get("/notifications", { params: { limit: 100 } })
+    api.get("/notifications/unread-count")
       .then(({ data }) => {
         if (active) {
-          setUnreadCount(data.data.items.filter((item) => !item.isRead).length);
+          setUnreadCount(data.data.unreadCount);
           setNotificationError("");
         }
       })
@@ -51,13 +51,16 @@ export default function Navbar() {
 
   async function handleLogout() {
     setLogoutError("");
+    const menus = { open, profileOpen };
+    const request = logout();
+    closeMenus();
+    navigate("/", { replace: true });
     try {
-      await logout();
-      setOpen(false);
-      setProfileOpen(false);
-      navigate("/");
+      await request;
     } catch (error) {
       setLogoutError(getApiError(error));
+      setOpen(menus.open);
+      setProfileOpen(menus.profileOpen);
     }
   }
 

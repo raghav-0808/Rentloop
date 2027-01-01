@@ -1,6 +1,7 @@
 import { body, param, query } from "express-validator";
 
 export const productIdRule = [param("id").isMongoId()];
+export const productAvailabilityRules = [body("isAvailable").isBoolean()];
 
 export const productRules = [
   body("title").trim().isLength({ min: 3, max: 120 }),
@@ -15,6 +16,9 @@ export const productRules = [
   body("securityDeposit").optional().isFloat({ min: 0, max: 10_000_000 }),
   body("images").optional().isArray({ max: 8 }),
   body("images.*").optional().isURL({ protocols: ["https"], require_protocol: true }),
+  body("imageAssets").optional().isArray({ max: 8 }),
+  body("imageAssets.*.url").optional().isURL({ protocols: ["https"], require_protocol: true }),
+  body("imageAssets.*.publicId").optional().isString().trim().isLength({ min: 1, max: 255 }),
   body("specifications").optional().isObject().custom((value) => {
     const entries = Object.entries(value);
     if (entries.length > 30) throw new Error("A maximum of 30 specifications are allowed.");
@@ -40,6 +44,9 @@ export const productUpdateRules = [
   body("securityDeposit").optional().isFloat({ min: 0, max: 10_000_000 }),
   body("images").optional().isArray({ max: 8 }),
   body("images.*").optional().isURL({ protocols: ["https"], require_protocol: true }),
+  body("imageAssets").optional().isArray({ max: 8 }),
+  body("imageAssets.*.url").optional().isURL({ protocols: ["https"], require_protocol: true }),
+  body("imageAssets.*.publicId").optional().isString().trim().isLength({ min: 1, max: 255 }),
   body("specifications").optional().isObject().custom((value) => {
     const entries = Object.entries(value);
     if (entries.length > 30) throw new Error("A maximum of 30 specifications are allowed.");
@@ -51,7 +58,7 @@ export const productUpdateRules = [
     return true;
   }),
   body().custom((value) => {
-    if (!["title", "description", "category", "brand", "condition", "images", "city", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"]
+    if (!["title", "description", "category", "brand", "condition", "images", "imageAssets", "city", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"]
       .some((field) => value[field] !== undefined)) {
       throw new Error("At least one listing field is required.");
     }

@@ -1,41 +1,57 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useAuth } from "./AuthContext.jsx";
-import api from "../services/api.js";
+import api, { getApiError } from "../services/api.js";
 
 const FavouritesContext = createContext(null);
 
 export function FavouritesProvider({ children }) {
   const { user } = useAuth();
-  const [ids, setIds] = useState([]);
+  const userId = user?._id || null;
+  const [products, setProducts] = useState([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
-    if (!user) {
-      setIds([]);
+    if (!userId) {
+      setProducts([]);
+      setTotal(0);
+      setError("");
       return;
     }
     setLoading(true);
+    setError("");
     try {
       const { data } = await api.get("/favourites", { params: { limit: 100 } });
-      setIds(data.data.items.map((item) => item.product?._id).filter(Boolean));
+      setProducts(data.data.items.map((item) => item.product).filter(Boolean));
+      setTotal(data.data.pagination.total);
+    } catch (requestError) {
+      setError(getApiError(requestError));
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     let active = true;
-    if (!user) {
-      setIds([]);
+    if (!userId) {
+      setProducts([]);
+      setTotal(0);
+      setError("");
+      setLoading(false);
       return undefined;
     }
     setLoading(true);
+    setError("");
     api.get("/favourites", { params: { limit: 100 } })
       .then(({ data }) => {
-        if (active) setIds(data.data.items.map((item) => item.product?._id).filter(Boolean));
+        if (active) {
+          setProducts(data.data.items.map((item) => item.product).filter(Boolean));
+          setTotal(data.data.pagination.total);
+        }
       })
-      .catch((error) => {
-        if (error.response?.status !== 401) console.error("Could not load favourites.", error);
+      .catch((requestError) => {
+        if (active) setError(getApiError(requestError));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -43,25 +59,37 @@ export function FavouritesProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [userId]);
 
-  const toggle = useCallback(async (productId) => {
-    const exists = ids.includes(productId);
-    if (exists) await api.delete(`/favourites/${productId}`);
-    else await api.post(`/favourites/${productId}`);
-    setIds((current) => exists
-      ? current.filter((id) => id !== productId)
-      : current.includes(productId) ? current : [...current, productId]);
+  const ids = useMemo(() => products.map((product) => String(product._id)), [products]);
+
+  const toggle = useCallback(async (productId, product) => {
+    const normalizedId = String(productId);
+    const exists = ids.includes(normalizedId);
+    if (exists) {
+      await api.delete(`/favourites/${normalizedId}`);
+      setProducts((current) => current.filter((item) => String(item._id) !== normalizedId));
+      setTotal((current) => Math.max(0, current - 1));
+    } else {
+      await api.post(`/favourites/${normalizedId}`);
+      setProducts((current) => current.some((item) => String(item._id) === normalizedId) || !product
+        ? current
+        : [...current, product]);
+      setTotal((current) => current + 1);
+    }
     return !exists;
   }, [ids]);
 
   const value = useMemo(() => ({
     ids,
+    products,
+    total,
     loading,
+    error,
     refresh,
     toggle,
-    has: (productId) => ids.includes(productId),
-  }), [ids, loading, refresh, toggle]);
+    has: (productId) => ids.includes(String(productId)),
+  }), [ids, products, total, loading, error, refresh, toggle]);
 
   return <FavouritesContext.Provider value={value}>{children}</FavouritesContext.Provider>;
 }

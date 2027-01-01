@@ -22,19 +22,47 @@ export const removeFavourite = asyncHandler(async (req, res) => {
 
 export const listFavourites = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
-  const filter = { user: req.user.id };
-  const [items, total] = await Promise.all([
-    Favourite.find(filter)
-      .populate({ path: "product", match: { status: "approved", isAvailable: true }, select: "title images city dailyPrice" })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit),
-    Favourite.countDocuments(filter),
+  const [result] = await Favourite.aggregate([
+    { $match: { user: req.user._id } },
+    {
+      $lookup: {
+        from: Product.collection.name,
+        let: { productId: "$product" },
+        pipeline: [
+          { $match: { $expr: { $eq: ["$_id", "$$productId"] } } },
+          { $match: { status: "approved", isAvailable: true } },
+          {
+            $project: {
+              title: 1,
+              images: 1,
+              city: 1,
+              dailyPrice: 1,
+              category: 1,
+              condition: 1,
+              status: 1,
+              isAvailable: 1,
+              securityDeposit: 1,
+            },
+          },
+        ],
+        as: "product",
+      },
+    },
+    { $unwind: "$product" },
+    { $sort: { createdAt: -1, _id: -1 } },
+    {
+      $facet: {
+        items: [{ $skip: skip }, { $limit: limit }],
+        metadata: [{ $count: "total" }],
+      },
+    },
   ]);
+  const items = result?.items || [];
+  const total = result?.metadata?.[0]?.total || 0;
   res.json({
     success: true,
     data: {
-      items: items.filter((item) => item.product),
+      items,
       pagination: paginationMeta(page, limit, total),
     },
   });

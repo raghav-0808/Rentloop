@@ -10,7 +10,11 @@ export const createBookingRules = [
 export const bookingIdRule = [param("id").isMongoId()];
 
 export const bookingStatusRule = [
-  body("bookingStatus").isIn(["confirmed", "rejected", "cancelled", "active", "completed"]),
+  body("bookingStatus").isIn(["confirmed", "rejected", "cancelled", "active"]),
+];
+
+export const bookingReturnStatusRule = [
+  body("returnStatus").isIn(["return_requested", "returned"]),
 ];
 
 export const bookingListQueryRules = [

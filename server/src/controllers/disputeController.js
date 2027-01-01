@@ -66,7 +66,11 @@ export const myDisputes = asyncHandler(async (req, res) => {
 });
 
 export const getDispute = asyncHandler(async (req, res) => {
-  const dispute = await Dispute.findById(req.params.id).populate("booking", "owner renter product bookingStatus");
+  const dispute = await Dispute.findById(req.params.id).populate({
+    path: "booking",
+    select: "owner renter product bookingStatus",
+    populate: { path: "product", select: "title city" },
+  });
   if (!dispute) throw new ApiError(404, "Dispute not found.");
   const booking = dispute.booking;
   if (!isDisputeParticipant(dispute, booking, req.user.id)) {

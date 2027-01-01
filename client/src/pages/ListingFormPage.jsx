@@ -16,6 +16,7 @@ const emptyListing = {
   weeklyPrice: "",
   securityDeposit: "0",
   images: [""],
+  imageAssets: [],
   specifications: "",
 };
 
@@ -66,6 +67,7 @@ export default function ListingFormPage() {
           weeklyPrice: product.weeklyPrice == null ? "" : String(product.weeklyPrice),
           securityDeposit: String(product.securityDeposit || 0),
           images: product.images?.length ? product.images : [""],
+          imageAssets: product.imageAssets || [],
           specifications: readSpecifications(product.specifications),
         });
       })
@@ -116,14 +118,14 @@ export default function ListingFormPage() {
     event.preventDefault();
     setError("");
     setSaving(true);
-    let uploadedImages = [];
+    let uploadedAssets = [];
     if (files.length) {
       const body = new FormData();
       files.forEach((file) => body.append("images", file));
       setUploading(true);
       try {
         const { data } = await api.post("/uploads/images", body, { headers: { "Content-Type": "multipart/form-data" } });
-        uploadedImages = data.data.images.map((image) => image.url);
+        uploadedAssets = data.data.images;
       } catch (requestError) {
         setError(getApiError(requestError));
         setSaving(false);
@@ -131,6 +133,11 @@ export default function ListingFormPage() {
         return;
       }
     }
+    const images = [...form.images.map((image) => image.trim()).filter(Boolean), ...uploadedAssets.map((image) => image.url)].slice(0, 8);
+    const imageAssets = [
+      ...(form.imageAssets || []).filter((asset) => images.includes(asset.url)),
+      ...uploadedAssets,
+    ].slice(0, 8);
     const payload = {
       title: form.title.trim(),
       description: form.description.trim(),
@@ -142,16 +149,29 @@ export default function ListingFormPage() {
       dailyPrice: Number(form.dailyPrice),
       weeklyPrice: form.weeklyPrice === "" ? null : Number(form.weeklyPrice),
       securityDeposit: Number(form.securityDeposit || 0),
-      images: [...form.images.map((image) => image.trim()).filter(Boolean), ...uploadedImages].slice(0, 8),
+      images,
+      imageAssets,
       specifications: parseSpecifications(form.specifications),
     };
 
     try {
-      if (editing) await api.patch(`/products/${productId}`, payload);
-      else await api.post("/products", payload);
-      navigate("/my-listings", { replace: true });
+      const response = editing
+        ? await api.patch(`/products/${productId}`, payload)
+        : await api.post("/products", payload);
+      navigate("/my-listings", {
+        replace: true,
+        state: { notice: response.data.data.cleanupWarnings?.join(" ") || "" },
+      });
     } catch (requestError) {
-      setError(getApiError(requestError));
+      let message = getApiError(requestError);
+      if (uploadedAssets.length && requestError.response?.status >= 400 && requestError.response.status < 500) {
+        try {
+          await api.delete("/uploads/images", { data: { publicIds: uploadedAssets.map((image) => image.publicId) } });
+        } catch (cleanupError) {
+          message = `${message} Uploaded files also need cleanup: ${getApiError(cleanupError)}`;
+        }
+      }
+      setError(message);
     } finally {
       setSaving(false);
       setUploading(false);

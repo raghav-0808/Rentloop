@@ -3,6 +3,9 @@ client/node_modules/
 server/node_modules/
 client/dist/
 server/coverage/
+playwright-report/
+test-results/
+blob-report/
 .env
 .env.*
 !.env.example

@@ -10,7 +10,6 @@ const actionLabels = {
   rejected: "Decline",
   cancelled: "Cancel request",
   active: "Confirm hand-off",
-  completed: "Complete rental",
 };
 
 function dateLabel(value) {
@@ -29,10 +28,10 @@ export default function BookingCard({ booking, side, onUpdated }) {
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
   const canStart = startDate <= today;
+  const returnStatus = booking.returnStatus || "not_started";
   const actions = side === "owner"
     ? booking.bookingStatus === "pending" ? ["confirmed", "rejected"]
-      : booking.bookingStatus === "confirmed" && canStart ? ["active"]
-        : booking.bookingStatus === "active" ? ["completed"] : []
+      : booking.bookingStatus === "confirmed" && canStart ? ["active"] : []
     : ["pending", "confirmed"].includes(booking.bookingStatus) ? ["cancelled"] : [];
 
   async function updateStatus(status) {
@@ -63,6 +62,19 @@ export default function BookingCard({ booking, side, onUpdated }) {
     }
   }
 
+  async function updateReturnStatus(status) {
+    setBusy(status);
+    setError("");
+    try {
+      await api.patch(`/bookings/${booking._id}/return-status`, { returnStatus: status });
+      await onUpdated();
+    } catch (requestError) {
+      setError(getApiError(requestError));
+    } finally {
+      setBusy("");
+    }
+  }
+
   return (
     <article className="rl-booking-card">
       <div className="rl-booking-card-top">
@@ -77,12 +89,14 @@ export default function BookingCard({ booking, side, onUpdated }) {
         <span><CircleDollarSign size={15} /> {formatPrice(booking.totalAmount)} total</span>
       </div>
       <div className="rl-booking-card-bottom">
-        <div className="rl-booking-mini-facts"><span>Rental {formatPrice(booking.rentalAmount)}</span><span>Deposit {formatPrice(booking.securityDeposit)}</span><span>Payment <StatusBadge status={booking.paymentStatus} /></span></div>
+        <div className="rl-booking-mini-facts"><span>Rental {formatPrice(booking.rentalAmount)}</span><span>Deposit {formatPrice(booking.securityDeposit)}</span><span>Payment <StatusBadge status={booking.paymentStatus} /></span>{booking.bookingStatus === "active" && <span>Return <StatusBadge status={returnStatus} /></span>}</div>
         <div className="rl-booking-actions">
           {!["rejected", "cancelled"].includes(booking.bookingStatus) && <Link className="rl-button rl-button-quiet rl-button-small" to="/disputes"><ShieldAlert size={14} /> Raise an issue</Link>}
           {booking.bookingStatus === "completed" && !reviewed && <button className="rl-button rl-button-quiet rl-button-small" type="button" onClick={() => setReviewing((value) => !value)}><Star size={14} /> {reviewing ? "Close review" : "Leave a review"}</button>}
           {reviewed && <span className="rl-form-success"><Check size={14} /> Review sent</span>}
           {actions.map((status) => <button className={`rl-button ${status === "rejected" || status === "cancelled" ? "rl-button-danger" : "rl-button-primary"} rl-button-small`} key={status} type="button" disabled={Boolean(busy)} onClick={() => updateStatus(status)}>{busy === status ? "Saving…" : actionLabels[status]}{status !== "rejected" && <ArrowUpRight size={14} />}</button>)}
+          {side === "renter" && booking.bookingStatus === "active" && returnStatus === "not_started" && <button className="rl-button rl-button-primary rl-button-small" type="button" disabled={Boolean(busy)} onClick={() => updateReturnStatus("return_requested")}>{busy === "return_requested" ? "Requesting…" : "Request return"} <ArrowUpRight size={14} /></button>}
+          {side === "owner" && booking.bookingStatus === "active" && returnStatus === "return_requested" && <button className="rl-button rl-button-primary rl-button-small" type="button" disabled={Boolean(busy)} onClick={() => updateReturnStatus("returned")}>{busy === "returned" ? "Confirming…" : "Confirm return"} <Check size={14} /></button>}
         </div>
       </div>
       {reviewing && <form className="rl-review-form" onSubmit={submitReview}><label>Rating<select value={rating} onChange={(event) => setRating(event.target.value)}>{[5, 4, 3, 2, 1].map((value) => <option value={value} key={value}>{value} / 5</option>)}</select></label><label>Your review<textarea maxLength={2000} rows={3} placeholder="How did the rental go?" value={comment} onChange={(event) => setComment(event.target.value)} /></label><button className="rl-button rl-button-primary rl-button-small" type="submit" disabled={busy === "review"}>{busy === "review" ? "Sending…" : "Submit review"}</button></form>}

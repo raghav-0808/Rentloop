@@ -4,16 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#171915",
-        paper: "#f3f4f1",
-        signal: "#d8ff3f",
-        muted: "#777b73",
+        ink: "#F5F7F2",
+        paper: "#090B0A",
+        secondary: "#111512",
+        surface: "#171C18",
+        signal: "#B7FF3C",
+        muted: "#929A91",
       },
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        soft: "0 18px 55px rgba(27, 30, 23, 0.08)",
+        soft: "0 18px 45px rgba(0, 0, 0, 0.32)",
       },
     },
   },

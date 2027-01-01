@@ -15,8 +15,8 @@ export const adminProductStatusRules = [
 export const adminDisputeUpdateRules = [
   param("id").isMongoId(),
   body("status").isIn(DISPUTE_STATUSES),
-  body("adminResponse").optional({ nullable: true }).isString().trim().isLength({ max: 3000 }),
-  body("resolution").optional({ nullable: true }).isString().trim().isLength({ max: 3000 }),
+  body("adminResponse").optional().isString().trim().isLength({ max: 3000 }),
+  body("resolution").optional().isString().trim().isLength({ max: 3000 }),
 ];
 
 export const adminListQueryRules = [

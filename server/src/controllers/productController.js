@@ -6,8 +6,15 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/regex.js";
+import { assertOwnedCloudinaryAssets, deleteCloudinaryAssets } from "../services/cloudinaryService.js";
 
 const editableFields = ["title", "description", "category", "brand", "condition", "images", "city", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"];
+
+function cleanupWarnings(result) {
+  if (!result.failedPublicIds.length) return [];
+  console.error(`Cloudinary cleanup failed for ${result.failedPublicIds.length} product image(s).`);
+  return [`${result.failedPublicIds.length} removed image(s) could not be deleted from Cloudinary.`];
+}
 
 export const listProducts = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
@@ -56,7 +63,7 @@ export const listProducts = asyncHandler(async (req, res) => {
         },
       },
       { $unwind: "$owner" },
-      { $project: { bookingRevision: 0, reviewCounts: 0, popularity: 0 } },
+      { $project: { bookingRevision: 0, imageAssets: 0, reviewCounts: 0, popularity: 0 } },
     ])
     : Product.find(filter)
       .select("-bookingRevision")
@@ -80,31 +87,58 @@ export const getProduct = asyncHandler(async (req, res) => {
 
 export const createProduct = asyncHandler(async (req, res) => {
   const values = Object.fromEntries(editableFields.filter((key) => req.body[key] !== undefined).map((key) => [key, req.body[key]]));
-  const product = await Product.create({ ...values, owner: req.user.id, status: "pending" });
+  const images = values.images || [];
+  const imageAssets = assertOwnedCloudinaryAssets(req.body.imageAssets || [], req.user.id, images);
+  const product = await Product.create({ ...values, images, imageAssets, owner: req.user.id, status: "pending" });
   res.status(201).json({ success: true, message: "Listing submitted for review.", data: { product } });
 });
 
 export const updateProduct = asyncHandler(async (req, res) => {
   const values = Object.fromEntries(editableFields.filter((key) => req.body[key] !== undefined).map((key) => [key, req.body[key]]));
+  const product = await Product.findOne({ _id: req.params.id, owner: req.user.id }).select("+imageAssets");
+  if (!product) throw new ApiError(404, "Listing not found.");
+
+  const images = values.images ?? product.images;
+  const imageAssets = req.body.imageAssets === undefined
+    ? (product.imageAssets || []).filter((asset) => images.includes(asset.url))
+    : assertOwnedCloudinaryAssets(req.body.imageAssets, req.user.id, images);
+  const retainedPublicIds = new Set(imageAssets.map((asset) => asset.publicId));
+  const removedPublicIds = (product.imageAssets || [])
+    .map((asset) => asset.publicId)
+    .filter((publicId) => !retainedPublicIds.has(publicId));
+
+  product.set({ ...values, images, imageAssets, status: "pending" });
+  await product.save();
+  const warnings = cleanupWarnings(await deleteCloudinaryAssets(removedPublicIds));
+  res.json({
+    success: true,
+    message: "Listing updated and submitted for review.",
+    data: { product, cleanupWarnings: warnings },
+  });
+});
+
+export const updateProductAvailability = asyncHandler(async (req, res) => {
   const product = await Product.findOneAndUpdate(
     { _id: req.params.id, owner: req.user.id },
-    { $set: { ...values, status: "pending" } },
+    { $set: { isAvailable: req.body.isAvailable } },
     { returnDocument: "after", runValidators: true },
-  );
+  ).select("-bookingRevision");
   if (!product) throw new ApiError(404, "Listing not found.");
-  res.json({ success: true, message: "Listing updated and submitted for review.", data: { product } });
+  res.json({ success: true, message: "Listing availability updated.", data: { product } });
 });
 
 export const deleteProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findOne({ _id: req.params.id, owner: req.user.id });
+  const product = await Product.findOne({ _id: req.params.id, owner: req.user.id }).select("+imageAssets");
   if (!product) throw new ApiError(404, "Listing not found.");
   const activeBooking = await Booking.exists({
     product: product.id,
     bookingStatus: { $in: ["pending", "confirmed", "active"] },
   });
   if (activeBooking) throw new ApiError(409, "Listings with pending or active bookings cannot be removed.");
+  const publicIds = (product.imageAssets || []).map((asset) => asset.publicId);
   await product.deleteOne();
-  res.json({ success: true, message: "Listing removed." });
+  const warnings = cleanupWarnings(await deleteCloudinaryAssets(publicIds));
+  res.json({ success: true, message: "Listing removed.", data: { cleanupWarnings: warnings } });
 });
 
 export const listMyProducts = asyncHandler(async (req, res) => {
@@ -118,7 +152,7 @@ export const listMyProducts = asyncHandler(async (req, res) => {
 });
 
 export const getMyProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findOne({ _id: req.params.id, owner: req.user.id }).select("-bookingRevision");
+  const product = await Product.findOne({ _id: req.params.id, owner: req.user.id }).select("-bookingRevision +imageAssets");
   if (!product) throw new ApiError(404, "Listing not found.");
   res.json({ success: true, data: { product } });
 });

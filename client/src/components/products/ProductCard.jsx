@@ -6,7 +6,7 @@ import { useFavourites } from "../../context/FavouritesContext.jsx";
 import { useState } from "react";
 import { getApiError } from "../../services/api.js";
 
-export default function ProductCard({ product, index = 0, rating, compact = false, onFavouriteChange }) {
+export default function ProductCard({ product, index = 0, rating, compact = false }) {
   const { user } = useAuth();
   const { has, toggle } = useFavourites();
   const [saving, setSaving] = useState(false);
@@ -27,8 +27,7 @@ export default function ProductCard({ product, index = 0, rating, compact = fals
     }
     setSaving(true);
     try {
-      await toggle(product._id);
-      await onFavouriteChange?.();
+      await toggle(product._id, product);
     } catch (requestError) {
       setError(getApiError(requestError));
     } finally {

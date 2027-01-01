@@ -82,6 +82,61 @@ export const listBookings = asyncHandler(async (req, res) => {
 });
 
 export const listDisputes = asyncHandler(async (req, res) => {
-  const data = await listResource(Dispute, req, { path: "booking", select: "owner renter product bookingStatus" });
+  const data = await listResource(Dispute, req, {
+    path: "booking",
+    select: "owner renter product bookingStatus",
+    populate: { path: "product", select: "title city" },
+  });
   res.json({ success: true, data });
+});
+
+export const updateDispute = asyncHandler(async (req, res) => {
+  const dispute = await Dispute.findById(req.params.id);
+  if (!dispute) throw new ApiError(404, "Dispute not found.");
+  const booking = await Booking.findById(dispute.booking).select("owner renter");
+  if (!booking) throw new ApiError(409, "The booking for this dispute is no longer available.");
+
+  const resolution = req.body.resolution?.trim();
+  if (req.body.status === "resolved" && !resolution && !dispute.resolution) {
+    throw new ApiError(400, "A resolution is required before closing a dispute.");
+  }
+
+  const previous = {
+    status: dispute.status,
+    adminResponse: dispute.adminResponse || "",
+    resolution: dispute.resolution || "",
+  };
+  dispute.status = req.body.status;
+  if (req.body.adminResponse !== undefined) dispute.adminResponse = req.body.adminResponse.trim() || undefined;
+  if (req.body.resolution !== undefined) dispute.resolution = resolution || undefined;
+  await dispute.save();
+  const changed = previous.status !== dispute.status
+    || previous.adminResponse !== (dispute.adminResponse || "")
+    || previous.resolution !== (dispute.resolution || "");
+  if (changed) {
+    const statusLabel = dispute.status.replaceAll("_", " ");
+    await Notification.create([
+      {
+        recipient: booking.owner,
+        title: "Dispute updated",
+        message: `A dispute related to your booking is now ${statusLabel}.`,
+        type: "dispute",
+        relatedId: dispute.id,
+      },
+      {
+        recipient: booking.renter,
+        title: "Dispute updated",
+        message: `A dispute related to your booking is now ${statusLabel}.`,
+        type: "dispute",
+        relatedId: dispute.id,
+      },
+    ]);
+  }
+  await dispute.populate({
+    path: "booking",
+    select: "owner renter product bookingStatus",
+    populate: { path: "product", select: "title city" },
+  });
+
+  res.json({ success: true, message: "Dispute updated.", data: { dispute } });
 });

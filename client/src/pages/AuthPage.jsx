@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Repeat2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getApiError } from "../services/api.js";
@@ -64,7 +64,6 @@ export default function AuthPage({ mode }) {
   return (
     <div className="rl-auth-page">
       <section className="rl-auth-visual">
-        <Link className="brand" to="/" aria-label="RentLoop home"><span className="brand-mark"><Repeat2 size={20} /></span><span className="brand-name">rentloop<span className="brand-dot">.</span></span></Link>
         <div className="rl-auth-visual-copy"><span className="rl-eyebrow">A LITTLE MORE ROOM TO LIVE</span><h1>Good things<br />go <em>around.</em></h1><p>Find what you need. Share what you don’t. Keep the good stuff moving.</p></div>
         <div className="rl-auth-visual-image"><img src="https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=1000&q=85" alt="A tent beside a quiet mountain lake" /><span><ShieldCheck size={15} /> MADE FOR THE IN-BETWEEN</span></div>
         <span className="rl-auth-index">RENTLOOP / 2026</span>

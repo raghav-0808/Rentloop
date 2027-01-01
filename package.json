@@ -10,9 +10,13 @@
     "start": "npm --prefix server start",
     "build": "npm --prefix client run build",
     "test": "npm --prefix server test",
+    "test:integration": "npm --prefix server run test:integration",
+    "test:e2e": "playwright test",
+    "mongo:test": "powershell -NoProfile -ExecutionPolicy Bypass -File server/scripts/start-test-mongodb.ps1",
     "seed": "npm --prefix server run seed"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "concurrently": "^9.2.1"
   }
 }
