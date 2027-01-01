@@ -127,14 +127,14 @@ test("database-backed Phase 3 API workflows use only the local test database", a
       {
         owner: owner._id,
         title: `Pending test item ${runId}`,
-        description: "A pending item used for admin moderation checks.",
+        description: "A legacy pending item now available to renters.",
         category: "Electronics",
         condition: "new",
         city: "Bengaluru",
         dailyPrice: 200,
         securityDeposit: 0,
         status: "pending",
-        isAvailable: false,
+        isAvailable: true,
       },
     ]);
     productIds.push(reviewProduct._id, activeProduct._id, pendingProduct._id);
@@ -269,8 +269,13 @@ test("database-backed Phase 3 API workflows use only the local test database", a
       assert.equal(createLocation.status, 201);
       const locationProductId = createLocation.body.data.product._id;
       productIds.push(locationProductId);
+      assert.equal(createLocation.body.data.product.status, "approved");
+      assert.equal(createLocation.body.data.product.isAvailable, true);
       assert.equal(Object.hasOwn(createLocation.body.data.product, "latitude"), false);
       assert.equal(Object.hasOwn(createLocation.body.data.product, "longitude"), false);
+
+      const publicLocation = await request(app).get(`/api/products/${locationProductId}`);
+      assert.equal(publicLocation.status, 200);
 
       const savedLocation = await Product.findById(locationProductId).select("+latitude +longitude");
       assert.equal(savedLocation.city, "Bengaluru");
@@ -309,13 +314,11 @@ test("database-backed Phase 3 API workflows use only the local test database", a
         });
       assert.equal(outOfRangeCoordinates.status, 400);
 
-      savedLocation.status = "approved";
-      savedLocation.isAvailable = true;
-      await savedLocation.save();
       const cityResults = await request(app).get("/api/products?city=bengaluru");
       assert.equal(cityResults.status, 200);
       assert.ok(cityResults.body.data.items.some((item) => item._id === locationProductId));
       assert.ok(cityResults.body.data.items.some((item) => item._id === reviewProduct.id));
+      assert.ok(cityResults.body.data.items.some((item) => item._id === pendingProduct.id));
       assert.ok(cityResults.body.data.items.every((item) => !Object.hasOwn(item, "latitude") && !Object.hasOwn(item, "longitude")));
 
       const popularResults = await request(app).get("/api/products?city=Bengaluru&sort=popular");
@@ -323,7 +326,7 @@ test("database-backed Phase 3 API workflows use only the local test database", a
       assert.ok(popularResults.body.data.items.every((item) => !Object.hasOwn(item, "latitude") && !Object.hasOwn(item, "longitude")));
     });
 
-    await t.test("admin routes are role protected and perform moderation and dispute resolution", async () => {
+    await t.test("admin routes are role protected and manage listing availability and disputes", async () => {
       const denied = await withCookie(request(app).get("/api/admin/dashboard"), tokens.renter);
       assert.equal(denied.status, 403);
 
@@ -344,10 +347,17 @@ test("database-backed Phase 3 API workflows use only the local test database", a
 
       const products = await withCookie(request(app).get("/api/admin/products"), tokens.admin);
       assert.equal(products.status, 200);
-      const moderated = await withCookie(request(app).patch(`/api/admin/products/${pendingProduct.id}/status`), tokens.admin)
+      const paused = await withCookie(request(app).patch(`/api/admin/products/${pendingProduct.id}/status`), tokens.admin)
+        .send({ status: "suspended" });
+      assert.equal(paused.status, 200);
+      assert.equal(paused.body.data.product.isAvailable, false);
+      const restored = await withCookie(request(app).patch(`/api/admin/products/${pendingProduct.id}/status`), tokens.admin)
         .send({ status: "approved" });
-      assert.equal(moderated.status, 200);
-      assert.equal(moderated.body.data.product.isAvailable, true);
+      assert.equal(restored.status, 200);
+      assert.equal(restored.body.data.product.isAvailable, true);
+      const removedReviewStatus = await withCookie(request(app).patch(`/api/admin/products/${pendingProduct.id}/status`), tokens.admin)
+        .send({ status: "pending" });
+      assert.equal(removedReviewStatus.status, 400);
 
       const deactivate = await withCookie(request(app).patch(`/api/admin/users/${renter.id}/status`), tokens.admin)
         .send({ isActive: false });

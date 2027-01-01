@@ -267,8 +267,8 @@ export default function ListingFormPage() {
 
         {error && <div className="notice-card" role="alert">{error}</div>}
         <div className="listing-submit-row">
-          <p><Check size={15} /> New and edited listings go to the RentLoop team for a quick review.</p>
-          <button className="button button-dark" type="submit" disabled={saving}>{uploading ? "Uploading images…" : saving ? "Saving listing…" : editing ? "Save changes" : "Submit for review"} <ArrowUpRight size={16} /></button>
+          <p><Check size={15} /> {editing ? "Changes are published immediately. Paused listings stay paused." : "Your listing is visible to renters as soon as you publish it."}</p>
+          <button className="button button-dark" type="submit" disabled={saving}>{uploading ? "Uploading images…" : saving ? "Saving listing…" : editing ? "Save changes" : "Publish listing"} <ArrowUpRight size={16} /></button>
         </div>
       </form>
     </div>

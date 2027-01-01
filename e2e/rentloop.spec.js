@@ -91,6 +91,9 @@ test("current location, manual selection, clearing, and page navigation", async 
   await page.locator(".rl-search-panel > button[type='submit']").click();
   await expect(page).toHaveURL(/\/explore\?city=Bengaluru/);
   await expect(page.getByLabel("Filter by city")).toHaveValue("Bengaluru");
+  await page.getByRole("button", { name: "Use Current Location" }).click();
+  await expect(page.getByRole("status").getByText("Selected: Bengaluru, Karnataka, India")).toBeVisible();
+  expect(reverseRequests).toBe(2);
   await page.getByRole("link", { name: "RentLoop home" }).click();
   await expect(page.getByLabel("City or location")).toHaveValue("Bengaluru");
 
@@ -298,7 +301,7 @@ test("renter search, wishlist, booking approval/cancellation, return, review and
   expect(unexpectedPageErrors).toEqual([]);
 });
 
-test("owner listing creation/editing and admin moderation/dispute workflows", async ({ page, browser }) => {
+test("owner listing creation/editing publishes immediately; admin manages availability and disputes", async ({ page, browser }) => {
   const ownerPage = await browser.newPage();
   const renterPage = await browser.newPage();
   const listingTitle = `E2E listing ${Date.now()}`;
@@ -343,7 +346,7 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
     await expect(ownerPage.locator('input[type="url"]')).toHaveCount(0);
     await expect(ownerPage.getByLabel(/Specifications/)).toHaveCount(0);
     await ownerPage.getByLabel("Listing title").fill(listingTitle);
-    await ownerPage.getByLabel("Description").fill("A local end-to-end listing used to verify moderation.");
+    await ownerPage.getByLabel("Description").fill("A local end-to-end listing used to verify immediate publication.");
     await ownerPage.getByLabel("Category").selectOption("Electronics");
     await ownerPage.getByRole("button", { name: "Detect My Location" }).click();
     await expect(ownerPage.getByLabel("City")).toHaveValue("Bengaluru");
@@ -352,7 +355,7 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
     await expect(ownerPage.getByLabel("Latitude")).toHaveValue("12.9716");
     await expect(ownerPage.getByLabel("Longitude")).toHaveValue("77.5946");
     await ownerPage.getByLabel("Daily price").fill("250");
-    await ownerPage.getByRole("button", { name: "Submit for review" }).click();
+    await ownerPage.getByRole("button", { name: "Publish listing" }).click();
     await expect(ownerPage.getByRole("alert")).toContainText("Add at least 1 photo");
     await ownerPage.locator('input[type="file"]').setInputFiles({
       name: "listing.png",
@@ -360,9 +363,10 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
       buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     });
     await expect(ownerPage.getByAltText("Selected listing image 1")).toBeVisible();
-    await ownerPage.getByRole("button", { name: "Submit for review" }).click();
+    await ownerPage.getByRole("button", { name: "Publish listing" }).click();
     await expect(ownerPage.getByText(listingTitle)).toBeVisible();
     const listingRow = ownerPage.locator(".owner-listing-row").filter({ hasText: listingTitle });
+    await expect(listingRow.getByText("Live")).toBeVisible();
     await expect(listingRow).toContainText("Bengaluru, Karnataka, India");
     await listingRow.getByRole("link", { name: "Edit listing" }).click();
     await expect(ownerPage.getByLabel("Latitude")).toHaveValue("12.9716");
@@ -371,10 +375,14 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
     await ownerPage.getByRole("button", { name: "Save changes" }).click();
     await expect(ownerPage.getByText(editedTitle)).toBeVisible();
 
+    await signIn(renterPage, renterEmail);
+    await renterPage.goto(`/explore?search=${encodeURIComponent(editedTitle)}`);
+    await expect(renterPage.getByRole("link", { name: editedTitle }).first()).toBeVisible();
+
     await signIn(page, adminEmail);
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: /Admin workspace/ })).toBeVisible();
-    await expect(page.locator(".rl-admin-stats .rl-admin-stat")).toHaveCount(5);
+    await expect(page.locator(".rl-admin-stats .rl-admin-stat")).toHaveCount(4);
 
     await page.getByRole("button", { name: "People" }).click();
     const renterRow = page.locator(".rl-admin-table tbody tr").filter({ hasText: renterEmail });
@@ -386,8 +394,11 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
     await page.getByRole("button", { name: "Listings" }).click();
     const productRow = page.locator(".rl-admin-table tbody tr").filter({ hasText: editedTitle });
     await expect(productRow).toBeVisible();
-    await productRow.getByRole("button", { name: "Approve" }).click();
-    await expect(productRow.getByRole("button", { name: "Approved" })).toBeVisible();
+    await expect(productRow.getByText("Available")).toBeVisible();
+    await productRow.getByRole("button", { name: "Pause" }).click();
+    await expect(productRow.getByText("Paused")).toBeVisible();
+    await productRow.getByRole("button", { name: "Restore" }).click();
+    await expect(productRow.getByText("Available")).toBeVisible();
 
     await page.getByRole("button", { name: "Disputes" }).click();
     const disputeRow = page.locator(".rl-admin-table tbody tr").filter({ hasText: "item_not_as_described" }).first();
@@ -398,7 +409,6 @@ test("owner listing creation/editing and admin moderation/dispute workflows", as
     await disputeRow.getByRole("button", { name: "Save review" }).click();
     await expect(disputeRow.getByText("Resolved", { exact: true })).toBeVisible();
 
-    await signIn(renterPage, renterEmail);
     await renterPage.goto("/notifications");
     await expect(renterPage.getByText("Dispute updated").first()).toBeVisible();
 
@@ -431,7 +441,7 @@ test("missing Cloudinary configuration is visible and never reports a false uplo
     mimeType: "image/png",
     buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
   });
-  await page.getByRole("button", { name: "Submit for review" }).click();
+  await page.getByRole("button", { name: "Publish listing" }).click();
   await expect(page.getByRole("alert")).toContainText("Image uploads are not configured.");
   await page.goto("/my-listings");
   await expect(page.getByText(/E2E listing upload /)).toHaveCount(0);

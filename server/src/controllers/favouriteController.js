@@ -3,9 +3,13 @@ import Product from "../models/Product.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
+import { PUBLIC_PRODUCT_STATUSES } from "../constants/index.js";
 
 export const addFavourite = asyncHandler(async (req, res) => {
-  const product = await Product.findOne({ _id: req.params.productId, status: "approved" });
+  const product = await Product.findOne({
+    _id: req.params.productId,
+    status: { $in: PUBLIC_PRODUCT_STATUSES },
+  });
   if (!product) throw new ApiError(404, "Product not found.");
   await Favourite.updateOne(
     { user: req.user.id, product: product.id },
@@ -30,7 +34,7 @@ export const listFavourites = asyncHandler(async (req, res) => {
         let: { productId: "$product" },
         pipeline: [
           { $match: { $expr: { $eq: ["$_id", "$$productId"] } } },
-          { $match: { status: "approved", isAvailable: true } },
+          { $match: { status: { $in: PUBLIC_PRODUCT_STATUSES }, isAvailable: true } },
           {
             $project: {
               title: 1,

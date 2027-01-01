@@ -12,6 +12,7 @@ import {
 } from "../controllers/adminController.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
+import { ADMIN_PRODUCT_STATUSES } from "../constants/index.js";
 import { adminDisputeUpdateRules } from "../validators/adminValidators.js";
 
 const router = Router();
@@ -29,7 +30,7 @@ router.get("/products", listProducts);
 router.patch(
   "/products/:id/status",
   param("id").isMongoId(),
-  body("status").isIn(["pending", "approved", "rejected", "suspended"]),
+  body("status").isIn(ADMIN_PRODUCT_STATUSES),
   validate,
   updateProductStatus,
 );

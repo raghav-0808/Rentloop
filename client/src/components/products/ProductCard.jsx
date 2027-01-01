@@ -16,7 +16,7 @@ export default function ProductCard({ product, index = 0, rating, compact = fals
   const location = useLocation();
   const image = imageForProduct(product);
   const isFavourite = has(product._id);
-  const isAvailable = product.status === "approved" && product.isAvailable !== false;
+  const isAvailable = ["approved", "pending"].includes(product.status) && product.isAvailable !== false;
 
   async function handleFavourite(event) {
     event.preventDefault();
@@ -42,7 +42,7 @@ export default function ProductCard({ product, index = 0, rating, compact = fals
         <Link to={`/products/${product._id}`} aria-label={`View ${product.title}`}>
           <img src={image} alt={product.title} loading="lazy" />
         </Link>
-        <span className={`rl-product-tag ${isAvailable ? "" : "is-unavailable"}`}><ShieldCheck size={13} /> {isAvailable ? "Available to rent" : product.status === "pending" ? "In review" : "Not available"}</span>
+        <span className={`rl-product-tag ${isAvailable ? "" : "is-unavailable"}`}><ShieldCheck size={13} /> {isAvailable ? "Available to rent" : "Not available"}</span>
         <button
           className={`rl-favourite-button ${isFavourite ? "is-favourite" : ""}`}
           type="button"

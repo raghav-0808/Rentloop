@@ -4,6 +4,7 @@ import Notification from "../models/Notification.js";
 import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
 import { parseUtcDate, rentalDays } from "../utils/date.js";
+import { PUBLIC_PRODUCT_STATUSES } from "../constants/index.js";
 
 const blockingStatuses = ["confirmed", "active"];
 
@@ -70,7 +71,7 @@ export async function createBooking({ productId, renterId, start, end }) {
   try {
     await session.withTransaction(async () => {
       const product = await Product.findOneAndUpdate(
-        { _id: productId, status: "approved", isAvailable: true },
+        { _id: productId, status: { $in: PUBLIC_PRODUCT_STATUSES }, isAvailable: true },
         { $inc: { bookingRevision: 1 } },
         { returnDocument: "after", session },
       ).select("+bookingRevision");
@@ -136,7 +137,7 @@ export async function updateBookingStatus({ bookingId, user, status }) {
 
       if (status === "confirmed") {
         const product = await Product.findOneAndUpdate(
-          { _id: booking.product, status: "approved", isAvailable: true },
+          { _id: booking.product, status: { $in: PUBLIC_PRODUCT_STATUSES }, isAvailable: true },
           { $inc: { bookingRevision: 1 } },
           { session },
         );

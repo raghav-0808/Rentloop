@@ -13,7 +13,7 @@
 | Submit rental request, owner approval, renter cancellation | PASS |
 | Request return, owner confirms return, completed booking and eligible review submission/display | PASS |
 | Notification read-one/read-all behavior | PASS |
-| Owner listing creation/editing, admin user activation, product moderation, dispute resolution | PASS |
+| Owner listing creation/editing, immediate public listing visibility, admin user activation/listing availability, dispute resolution | PASS |
 | Owner availability pause/resume controls | PASS |
 | Missing Cloudinary configuration is displayed and failed upload creates no listing | PASS |
 | Responsive navigation and no horizontal overflow at 375, 430, 768, 1366, and 1920 pixels; mobile menu is checked through tablet width | PASS |

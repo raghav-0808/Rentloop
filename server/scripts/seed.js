@@ -102,7 +102,7 @@ const productsToSeed = [
     weeklyPrice: 4000,
     securityDeposit: 3000,
     specifications: { resolution: "1080p", included: "Power cable, HDMI cable" },
-    status: "pending",
+    status: "approved",
   },
 ];
 
@@ -193,7 +193,7 @@ try {
   await connectDatabase(env.mongoTestUri);
 
   const passwordHash = await bcrypt.hash(localPassword, 12);
-  const [renter, owner, admin] = await Promise.all([
+  const [renter, owner] = await Promise.all([
     upsertUser({ name: "Local Test Renter", email: "renter@rentloop.test", role: "renter", passwordHash }),
     upsertUser({ name: "Local Test Owner", email: "owner@rentloop.test", role: "owner", passwordHash }),
     upsertUser({ name: "Local Test Admin", email: "admin@rentloop.test", role: "admin", passwordHash }),
@@ -247,7 +247,6 @@ try {
     upsertNotification({ recipient: renter._id, title: "Rental request confirmed", message: "A seeded booking is ready for local lifecycle testing.", type: "booking", relatedId: bookings.confirmed._id }),
     upsertNotification({ recipient: owner._id, title: "New rental request", message: "A local test renter requested a listing.", type: "booking", relatedId: bookings.pending._id }),
     upsertNotification({ recipient: renter._id, title: "Dispute under review", message: "A local test dispute is available to inspect.", type: "dispute", relatedId: dispute._id }),
-    upsertNotification({ recipient: admin._id, title: "Local moderation queue", message: "A pending test listing is available for moderation.", type: "system", relatedId: products.projector._id }),
   ]);
 
   console.info("Seeded local test accounts, six products, lifecycle bookings, a review, a dispute, and notifications.");

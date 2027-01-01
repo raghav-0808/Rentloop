@@ -32,7 +32,7 @@ const productSchema = new mongoose.Schema(
     weeklyPrice: { type: Number, min: 1, max: 5_000_000 },
     securityDeposit: { type: Number, default: 0, min: 0, max: 10_000_000 },
     isAvailable: { type: Boolean, default: true, index: true },
-    status: { type: String, enum: PRODUCT_STATUSES, default: "pending", index: true },
+    status: { type: String, enum: PRODUCT_STATUSES, default: "approved", index: true },
     specifications: { type: Map, of: String, default: () => new Map() },
     bookingRevision: { type: Number, default: 0, select: false },
   },

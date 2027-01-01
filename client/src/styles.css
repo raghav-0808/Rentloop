@@ -834,6 +834,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .rl-filter-panel { border: 1px solid #343a32; background: var(--surface); }
 .rl-filter-main { min-height: 76px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 9px; border-bottom: 1px solid #30352f; }
 .rl-filter-search { min-width: 0; min-height: 43px; padding-inline: 12px; display: flex; align-items: center; gap: 10px; color: #9ca594; }
+.rl-filter-location-controls { min-width: 0; padding-left: 9px; display: grid; gap: 4px; border-left: 1px solid #343a32; }
+.rl-filter-location-controls > .rl-filter-search { min-height: 30px; padding-inline: 3px; }
 .rl-filter-search + .rl-filter-search { border-left: 1px solid #343a32; }
 .rl-filter-search svg { flex: 0 0 auto; color: var(--lime); }
 .rl-filter-search input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 12px; }
@@ -1298,6 +1300,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .rl-filter-main { grid-template-columns: 1fr; padding: 10px; }
   .rl-filter-search { min-height: 38px; }
   .rl-filter-search + .rl-filter-search { border-top: 1px solid #30352f; border-left: 0; }
+  .rl-filter-location-controls { padding: 8px 0 0; border-top: 1px solid #30352f; border-left: 0; }
   .rl-filter-main > .rl-button { min-height: 40px; }
   .rl-filter-secondary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
   .rl-filter-secondary label, .rl-filter-secondary label:nth-child(3), .rl-filter-secondary .rl-sort-select { min-width: 0; margin: 0; }

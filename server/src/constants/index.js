@@ -30,3 +30,6 @@ export const PRODUCT_STATUSES = Object.freeze([
   "rejected",
   "suspended",
 ]);
+
+export const PUBLIC_PRODUCT_STATUSES = Object.freeze(["approved", "pending"]);
+export const ADMIN_PRODUCT_STATUSES = Object.freeze(["approved", "suspended"]);

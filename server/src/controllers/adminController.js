@@ -9,14 +9,13 @@ import { getPagination, paginationMeta } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/regex.js";
 
 export const dashboard = asyncHandler(async (req, res) => {
-  const [users, products, bookings, openDisputes, pendingProducts] = await Promise.all([
+  const [users, products, bookings, openDisputes] = await Promise.all([
     User.countDocuments(),
     Product.countDocuments(),
     Booking.countDocuments(),
     Dispute.countDocuments({ status: { $in: ["open", "under_review"] } }),
-    Product.countDocuments({ status: "pending" }),
   ]);
-  res.json({ success: true, data: { users, products, bookings, openDisputes, pendingProducts } });
+  res.json({ success: true, data: { users, products, bookings, openDisputes } });
 });
 
 export const listUsers = asyncHandler(async (req, res) => {

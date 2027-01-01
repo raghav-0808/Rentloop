@@ -14,8 +14,8 @@ Authentication uses the HTTP-only `rentloop_token` cookie. Send requests with cr
 | POST | `/auth/logout` | Public |
 | GET | `/auth/me` | Signed in |
 | PATCH | `/auth/profile`, `/auth/password`, `/auth/account-status` | Signed in |
-| GET | `/products`, `/products/:id` | Public; only approved and available listings |
-| POST | `/products` | Signed in; listing starts pending admin approval |
+| GET | `/products`, `/products/:id` | Public; available listings |
+| POST | `/products` | Signed in; publishes the listing immediately |
 | PATCH/DELETE | `/products/:id` | Listing owner |
 | PATCH | `/products/:id/availability` | Listing owner |
 | GET | `/products/my-listings` | Signed in |
@@ -55,4 +55,4 @@ Booking status transitions are `pending` to `confirmed` or `rejected` by the own
 
 ## Account and demo notes
 
-Registration never accepts a role. New listings require admin approval. Admin access must be granted out of band in a real deployment. The local seed accounts are documented in the README; the seed script only accepts a loopback MongoDB URI for `rentloop_test` and refuses to run when `NODE_ENV=production`.
+Registration never accepts a role. New listings are visible immediately; owners and admins can pause or restore availability. Admin access must be granted out of band in a real deployment. The local seed accounts are documented in the README; the seed script only accepts a loopback MongoDB URI for `rentloop_test` and refuses to run when `NODE_ENV=production`.

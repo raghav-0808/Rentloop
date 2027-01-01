@@ -7,6 +7,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/regex.js";
 import { assertOwnedCloudinaryAssets, deleteCloudinaryAssets } from "../services/cloudinaryService.js";
+import { PUBLIC_PRODUCT_STATUSES } from "../constants/index.js";
 
 const editableFields = ["title", "description", "category", "brand", "condition", "images", "city", "state", "country", "latitude", "longitude", "address", "dailyPrice", "weeklyPrice", "securityDeposit", "specifications"];
 
@@ -18,7 +19,7 @@ function cleanupWarnings(result) {
 
 export const listProducts = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
-  const filter = { status: "approved", isAvailable: true };
+  const filter = { status: { $in: PUBLIC_PRODUCT_STATUSES }, isAvailable: true };
   for (const key of ["city", "category"]) {
     if (typeof req.query[key] === "string" && req.query[key].trim()) {
       filter[key] = new RegExp(`^${escapeRegex(req.query[key].trim())}$`, "i");
@@ -79,7 +80,11 @@ export const listProducts = asyncHandler(async (req, res) => {
 });
 
 export const getProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findOne({ _id: req.params.id, status: "approved", isAvailable: true })
+  const product = await Product.findOne({
+    _id: req.params.id,
+    status: { $in: PUBLIC_PRODUCT_STATUSES },
+    isAvailable: true,
+  })
     .select("-bookingRevision").populate("owner", "name avatar city");
   if (!product) throw new ApiError(404, "Product not found.");
   res.json({ success: true, data: { product } });
@@ -90,11 +95,11 @@ export const createProduct = asyncHandler(async (req, res) => {
   const images = values.images || [];
   if (images.length < 1 || images.length > 4) throw new ApiError(400, "Listings must have between 1 and 4 photos.");
   const imageAssets = assertOwnedCloudinaryAssets(req.body.imageAssets || [], req.user.id, images);
-  const product = await Product.create({ ...values, images, imageAssets, owner: req.user.id, status: "pending" });
+  const product = await Product.create({ ...values, images, imageAssets, owner: req.user.id, status: "approved" });
   const responseProduct = product.toObject();
   delete responseProduct.latitude;
   delete responseProduct.longitude;
-  res.status(201).json({ success: true, message: "Listing submitted for review.", data: { product: responseProduct } });
+  res.status(201).json({ success: true, message: "Listing published.", data: { product: responseProduct } });
 });
 
 export const updateProduct = asyncHandler(async (req, res) => {
@@ -112,12 +117,17 @@ export const updateProduct = asyncHandler(async (req, res) => {
     .map((asset) => asset.publicId)
     .filter((publicId) => !retainedPublicIds.has(publicId));
 
-  product.set({ ...values, images, imageAssets, status: "pending" });
+  product.set({
+    ...values,
+    images,
+    imageAssets,
+    status: product.status === "suspended" ? "suspended" : "approved",
+  });
   await product.save();
   const warnings = cleanupWarnings(await deleteCloudinaryAssets(removedPublicIds));
   res.json({
     success: true,
-    message: "Listing updated and submitted for review.",
+    message: product.status === "suspended" ? "Listing updated. It remains paused." : "Listing updated and published.",
     data: { product, cleanupWarnings: warnings },
   });
 });

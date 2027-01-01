@@ -24,7 +24,7 @@ The database-backed suite in `server/src/tests/integration.test.js` passed all 8
 - Transaction-backed dispute creation.
 - Participant/ownership enforcement on booking operations.
 
-The same suite verifies review eligibility, duplicate/invalid review rejection and averages; listing asset ownership; admin authorization/moderation and dispute resolution; recipient-scoped notifications; and upload validation/configuration errors.
+The same suite verifies review eligibility, duplicate/invalid review rejection and averages; listing asset ownership and immediate visibility; admin authorization/listing availability and dispute resolution; recipient-scoped notifications; and upload validation/configuration errors.
 
 ## Commands and results
 

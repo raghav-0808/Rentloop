@@ -1,5 +1,5 @@
 import { body, param, query } from "express-validator";
-import { BOOKING_STATUSES, PRODUCT_STATUSES, USER_ROLES } from "../constants/index.js";
+import { ADMIN_PRODUCT_STATUSES, BOOKING_STATUSES, PRODUCT_STATUSES, USER_ROLES } from "../constants/index.js";
 import { DISPUTE_STATUSES } from "./disputeValidators.js";
 
 export const adminUserStatusRules = [
@@ -9,7 +9,7 @@ export const adminUserStatusRules = [
 
 export const adminProductStatusRules = [
   param("id").isMongoId(),
-  body("status").isIn(PRODUCT_STATUSES),
+  body("status").isIn(ADMIN_PRODUCT_STATUSES),
 ];
 
 export const adminDisputeUpdateRules = [

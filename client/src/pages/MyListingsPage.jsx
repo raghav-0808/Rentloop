@@ -5,12 +5,9 @@ import { formatPrice, imageForProduct } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
 import { formatLocation } from "../services/location.js";
 
-const statusCopy = {
-  pending: "In review",
-  approved: "Live",
-  rejected: "Needs a rethink",
-  suspended: "Paused",
-};
+function isLive(product) {
+  return ["approved", "pending"].includes(product.status) && product.isAvailable !== false;
+}
 
 export default function MyListingsPage() {
   const location = useLocation();
@@ -68,8 +65,8 @@ export default function MyListingsPage() {
     }
   }
 
-  const liveCount = products.filter((product) => product.status === "approved").length;
-  const reviewCount = products.filter((product) => product.status === "pending").length;
+  const liveCount = products.filter(isLive).length;
+  const pausedCount = products.length - liveCount;
 
   return (
     <div className="owner-page section-pad">
@@ -85,7 +82,7 @@ export default function MyListingsPage() {
       <div className="owner-stats">
         <article><span className="owner-stat-icon"><Store size={18} /></span><span><strong>{products.length}</strong><small>Total listings</small></span></article>
         <article><span className="owner-stat-icon owner-stat-lime"><Box size={18} /></span><span><strong>{liveCount}</strong><small>Live in the loop</small></span></article>
-        <article><span className="owner-stat-icon"><CircleDashed size={18} /></span><span><strong>{reviewCount}</strong><small>In review</small></span></article>
+        <article><span className="owner-stat-icon"><CircleDashed size={18} /></span><span><strong>{pausedCount}</strong><small>Paused</small></span></article>
       </div>
 
       <div className="owner-listings-heading">
@@ -107,7 +104,7 @@ export default function MyListingsPage() {
                 <h3>{product.title}</h3>
                 <span className="owner-product-location">{formatLocation(product)} · {formatPrice(product.dailyPrice)} / day</span>
               </div>
-              <span className={`status-pill status-${product.status}`}>{statusCopy[product.status] || product.status}</span>
+              <span className={`status-pill status-${isLive(product) ? "approved" : "suspended"}`}>{isLive(product) ? "Live" : "Paused"}</span>
               <div className="owner-row-actions">
                 <button
                   className="button button-outline button-small"

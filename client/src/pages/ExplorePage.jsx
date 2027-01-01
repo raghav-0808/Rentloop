@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Grid2X2, List, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
+import { Grid2X2, List, Locate, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import ProductCard from "../components/products/ProductCard.jsx";
 import Pagination from "../components/common/Pagination.jsx";
@@ -7,12 +7,15 @@ import { EmptyView, ErrorView } from "../components/common/StateViews.jsx";
 import { categories } from "../constants/marketplace.js";
 import api, { getApiError } from "../services/api.js";
 import { useSelectedLocation } from "../context/LocationContext.jsx";
+import { useCurrentLocation } from "../hooks/useCurrentLocation.js";
+import { formatLocation } from "../services/location.js";
 
 const pageSize = 12;
 
 export default function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { selectedLocation, setSelectedLocation, clearSelectedLocation } = useSelectedLocation();
+  const { detect, loading: locating, error: locationError, clearError: clearLocationError } = useCurrentLocation();
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 0, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -99,12 +102,21 @@ export default function ExplorePage() {
 
   function updateCity(value) {
     setCity(value);
+    clearLocationError();
     setSelectedLocation(value.trim() ? { city: value.trim() } : null);
+  }
+
+  async function handleUseCurrentLocation() {
+    const location = await detect();
+    if (!location) return;
+    setCity(location.city);
+    setSelectedLocation(location);
   }
 
   function clearCity() {
     setCity("");
     clearSelectedLocation();
+    clearLocationError();
     const next = new URLSearchParams(searchParams);
     next.delete("city");
     next.delete("page");
@@ -125,7 +137,18 @@ export default function ExplorePage() {
         <form className="rl-filter-panel" onSubmit={applyFilters}>
           <div className="rl-filter-main">
             <label className="rl-filter-search"><Search size={17} /><input aria-label="Search products" placeholder="Search gear or a brand" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-            <div className="rl-filter-search rl-filter-location"><MapPin size={17} /><input aria-label="Filter by city" maxLength={100} placeholder="City or neighbourhood" value={city} onChange={(event) => updateCity(event.target.value)} />{city && <button type="button" aria-label="Clear selected location" onClick={clearCity}><X size={14} /></button>}</div>
+            <div className="rl-filter-location-controls">
+              <div className="rl-filter-search rl-filter-location"><MapPin size={17} /><input aria-label="Filter by city" maxLength={100} placeholder="City or neighbourhood" value={city} onChange={(event) => updateCity(event.target.value)} /></div>
+              <div className="rl-location-tools">
+                <button className="rl-location-detect" type="button" onClick={handleUseCurrentLocation} disabled={locating}>
+                  <Locate size={14} /> {locating ? "Finding you…" : "Use Current Location"}
+                </button>
+                {city && <button className="rl-location-clear" type="button" aria-label="Clear selected location" onClick={clearCity}><X size={13} /> Clear</button>}
+              </div>
+              {locationError && <small className="rl-location-message rl-location-error" role="alert">{locationError}</small>}
+              {selectedLocation && city.trim().toLowerCase() === selectedLocation.city?.toLowerCase() && <small className="rl-location-message" role="status">Selected: {formatLocation(selectedLocation)}</small>}
+              <small className="rl-location-attribution">Reverse geocoding by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></small>
+            </div>
             <button className="rl-button rl-button-primary" type="submit">Find rentals <Search size={15} /></button>
           </div>
           <div className="rl-filter-secondary">
